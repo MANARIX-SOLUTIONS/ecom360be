@@ -95,6 +95,12 @@ src/main/java/com/ecom360/
 └── service/          # Business logic
 ```
 
+## Engineering docs
+
+| Guide | Topic |
+|-------|--------|
+| [docs/business-users-and-store-assignment.md](docs/business-users-and-store-assignment.md) | Invites, role codes, seats, and what store assignment filters |
+
 ## Multi-Tenancy
 
 All data is scoped by `business_id`. Users belong to one or more businesses via `business_user` with roles:
