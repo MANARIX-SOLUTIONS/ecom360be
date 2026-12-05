@@ -9,6 +9,7 @@ public record AdminUserResponse(
     String email,
     String role,
     String business,
+    UUID businessId,
     String status,
     Instant lastLoginAt,
     Instant createdAt) {}

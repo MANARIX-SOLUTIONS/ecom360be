@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 public interface ProductPerformerRepository extends JpaRepository<ProductPerformer, UUID> {
   List<ProductPerformer> findByProductId(UUID productId);
 
+  boolean existsByProductId(UUID productId);
+
   boolean existsByProductIdAndBusinessUserId(UUID productId, UUID businessUserId);
 
   void deleteByProductId(UUID productId);

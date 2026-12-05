@@ -18,6 +18,10 @@ public interface BusinessRepository extends JpaRepository<Business, UUID> {
 
   Page<Business> findByStatus(String status, Pageable pageable);
 
+  long countByStatus(String status);
+
+  long countByStatusNot(String status);
+
   Page<Business> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
   @Query(

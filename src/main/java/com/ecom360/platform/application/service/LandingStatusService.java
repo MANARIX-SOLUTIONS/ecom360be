@@ -25,9 +25,7 @@ public class LandingStatusService {
   @Transactional
   public LandingStatusResponse update(boolean loading) {
     PlatformConfig config =
-        platformConfigRepository
-            .findByKey(LANDING_LOADING_MODE_KEY)
-            .orElseGet(this::newConfig);
+        platformConfigRepository.findByKey(LANDING_LOADING_MODE_KEY).orElseGet(this::newConfig);
     config.setValue(Boolean.toString(loading));
     platformConfigRepository.save(config);
     return new LandingStatusResponse(loading);

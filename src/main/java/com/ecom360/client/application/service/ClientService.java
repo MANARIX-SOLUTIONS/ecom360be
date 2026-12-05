@@ -121,10 +121,10 @@ public class ClientService {
       UUID clientId, ClientPaymentRequest r, UserPrincipal p) {
     requireBiz(p);
     permissionService.require(p, Permission.CLIENTS_UPDATE);
-    subscriptionService
-        .getPlanForBusiness(p.businessId())
-        .ifPresent(
-            plan -> ClientCreditPolicy.requireFeatureEnabled(plan.getFeatureClientCredits()));
+    if (subscriptionService.isFeatureDenied(
+        p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.CLIENT_CREDITS)) {
+      ClientCreditPolicy.requireFeatureEnabled(false);
+    }
     Client c = find(clientId, p);
     ClientCreditPolicy.requireRepayment(c, r.amount());
     c.deductCredit(r.amount());

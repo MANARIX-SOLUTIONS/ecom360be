@@ -1,5 +1,6 @@
 package com.ecom360.tenant.application.dto;
 
+import java.util.List;
 import java.util.UUID;
 
 public record BusinessUserResponse(
@@ -9,4 +10,6 @@ public record BusinessUserResponse(
     String email,
     String role,
     String roleName,
-    Boolean isActive) {}
+    Boolean isActive,
+    List<UUID> storeIds,
+    List<String> storeNames) {}

@@ -20,7 +20,6 @@ import com.ecom360.sales.domain.repository.*;
 import com.ecom360.shared.domain.exception.*;
 import com.ecom360.store.domain.repository.StoreRepository;
 import com.ecom360.tenant.application.service.SubscriptionService;
-import com.ecom360.tenant.domain.model.Plan;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -167,7 +166,7 @@ public class SaleService {
                           + " ventes/mois. Passez à un plan supérieur.");
                 }
               }
-              rejectUnsupportedPaymentMethods(plan, paymentMethod);
+              rejectUnsupportedPaymentMethods(businessId, paymentMethod);
             });
   }
 
@@ -178,17 +177,20 @@ public class SaleService {
   private void validatePlanPaymentMethodsOnly(UUID businessId, String paymentMethod) {
     subscriptionService
         .getPlanForBusiness(businessId)
-        .ifPresent(plan -> rejectUnsupportedPaymentMethods(plan, paymentMethod));
+        .ifPresent(plan -> rejectUnsupportedPaymentMethods(businessId, paymentMethod));
   }
 
-  private void rejectUnsupportedPaymentMethods(Plan plan, String paymentMethod) {
+  private void rejectUnsupportedPaymentMethods(UUID businessId, String paymentMethod) {
     if (("wave".equals(paymentMethod) || "orange_money".equals(paymentMethod))
-        && !Boolean.TRUE.equals(plan.getFeatureMultiPayment())) {
+        && subscriptionService.isFeatureDenied(
+            businessId, com.ecom360.tenant.domain.model.PlanFeatures.MULTI_PAYMENT)) {
       throw new BusinessRuleException(
           "Paiement mobile (Wave, Orange Money) non inclus dans votre plan. Passez à un plan supérieur.");
     }
-    if (ClientCreditPolicy.isCreditPayment(paymentMethod)) {
-      ClientCreditPolicy.requireFeatureEnabled(plan.getFeatureClientCredits());
+    if (ClientCreditPolicy.isCreditPayment(paymentMethod)
+        && subscriptionService.isFeatureDenied(
+            businessId, com.ecom360.tenant.domain.model.PlanFeatures.CLIENT_CREDITS)) {
+      ClientCreditPolicy.requireFeatureEnabled(false);
     }
   }
 
@@ -293,10 +295,10 @@ public class SaleService {
 
   /** Laisser un reste à payer revient à ouvrir une créance : même gating que le crédit. */
   private void requireOutstandingAllowedByPlan(UUID businessId) {
-    subscriptionService
-        .getPlanForBusiness(businessId)
-        .ifPresent(
-            plan -> ClientCreditPolicy.requireFeatureEnabled(plan.getFeatureClientCredits()));
+    if (subscriptionService.isFeatureDenied(
+        businessId, com.ecom360.tenant.domain.model.PlanFeatures.CLIENT_CREDITS)) {
+      ClientCreditPolicy.requireFeatureEnabled(false);
+    }
   }
 
   private record LineSpec(

@@ -14,6 +14,7 @@ public record AdminBusinessResponse(
     String plan,
     String status,
     int storesCount,
+    int usersCount,
     String revenue,
     Instant createdAt,
     LocalDate trialEndsAt,

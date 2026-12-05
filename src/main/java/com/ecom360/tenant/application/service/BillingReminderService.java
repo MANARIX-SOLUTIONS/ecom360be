@@ -30,15 +30,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Optional reminders for unpaid invoices and {@code past_due} grace end. Enable via {@code
+ * Optional reminders for unpaid invoices and {@code past_due} grace end. Enable
+ * via {@code
  * app.subscription.billing-reminders-enabled=true}.
  */
 @Service
 public class BillingReminderService {
 
   private static final Logger log = LoggerFactory.getLogger(BillingReminderService.class);
-  private static final DateTimeFormatter DATE_FR =
-      DateTimeFormatter.ofPattern("dd/MM/yyyy").withLocale(Locale.FRANCE);
+  private static final DateTimeFormatter DATE_FR = DateTimeFormatter.ofPattern("dd/MM/yyyy").withLocale(Locale.FRANCE);
 
   private final InvoiceRepository invoiceRepository;
   private final InvoiceReminderSentRepository invoiceReminderSentRepository;
@@ -65,8 +65,7 @@ public class BillingReminderService {
       UserRepository userRepository,
       EmailService emailService,
       @Value("${app.subscription.reminder-offset-days:7,3,1}") String reminderOffsetsCsv,
-      @Value("${app.subscription.billing-reminders-enabled:false}")
-          boolean billingRemindersEnabled) {
+      @Value("${app.subscription.billing-reminders-enabled:false}") boolean billingRemindersEnabled) {
     this.invoiceRepository = invoiceRepository;
     this.invoiceReminderSentRepository = invoiceReminderSentRepository;
     this.subscriptionRepository = subscriptionRepository;
@@ -113,19 +112,15 @@ public class BillingReminderService {
         continue;
       }
       String url = emailService.buildSubscriptionSettingsLink();
-      String title =
-          "Facturation — échéance dans "
-              + offset
-              + (offset == 1 ? " jour" : " jours")
-              + " ("
-              + inv.getNumber()
-              + ")";
-      String body =
-          "Une facture d’un montant de "
-              + inv.getAmount()
-              + " FCFA doit être réglée au plus tard le "
-              + inv.getDueDate().format(DATE_FR)
-              + ".";
+      String due = inv.getDueDate().format(DATE_FR);
+      String title = "Facture " + inv.getNumber() + " à régler avant le " + due;
+      String body = "La facture "
+          + inv.getNumber()
+          + ", d’un montant de "
+          + inv.getAmount()
+          + " FCFA, est à régler au plus tard le "
+          + due
+          + ".";
 
       notifyBillingRecipients(inv.getBusinessId(), title, body, url);
 
@@ -149,17 +144,11 @@ public class BillingReminderService {
       }
 
       String url = emailService.buildSubscriptionSettingsLink();
-      String title =
-          "Abonnement en retard — fin de tolérance dans "
-              + offset
-              + (offset == 1 ? " jour" : " jours")
-              + " ("
-              + g.format(DATE_FR)
-              + ")";
-      String body =
-          "Régularisez votre paiement avant le "
-              + g.format(DATE_FR)
-              + " pour conserver l’accès à 360 PME Commerce.";
+      String due = g.format(DATE_FR);
+      String title = "Régularisez votre abonnement avant le " + due;
+      String body = "Le délai de paiement se termine le "
+          + due
+          + ". L’accès est conservé seulement si le paiement est fait avant cette date.";
       notifyBillingRecipients(sub.getBusinessId(), title, body, url);
 
       subscriptionReminderSentRepository.save(
@@ -183,9 +172,8 @@ public class BillingReminderService {
             .findById(bu.getUserId())
             .filter(User::isActive)
             .ifPresent(
-                u ->
-                    emailService.sendBillingReminderEmail(
-                        u.getEmail(), u.getFullName(), title, body + "\n\n" + actionUrl));
+                u -> emailService.sendBillingReminderEmail(
+                    u.getEmail(), u.getFullName(), title, body, actionUrl));
       }
     }
   }

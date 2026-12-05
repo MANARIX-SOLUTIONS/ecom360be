@@ -43,6 +43,13 @@ public class AdminUserController {
                 p, page, Math.min(size, ApiConstants.MAX_PAGE_SIZE), search, status, role)));
   }
 
+  @GetMapping("/{id}")
+  @Operation(summary = "Get one platform user (platform admin)")
+  public ResponseEntity<AdminUserResponse> get(
+      @PathVariable UUID id, @AuthenticationPrincipal UserPrincipal p) {
+    return ResponseEntity.ok(adminUserService.get(id, p));
+  }
+
   @PostMapping("/invite")
   @Operation(summary = "Invite user to business (platform admin)")
   public ResponseEntity<AdminUserResponse> invite(
@@ -61,6 +68,14 @@ public class AdminUserController {
       throw new IllegalArgumentException("active is required");
     }
     adminUserService.setStatus(id, active, p);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/{id}/password-reset")
+  @Operation(summary = "Send a password recovery email (platform admin)")
+  public ResponseEntity<Void> sendPasswordReset(
+      @PathVariable UUID id, @AuthenticationPrincipal UserPrincipal p) {
+    adminUserService.sendPasswordReset(id, p);
     return ResponseEntity.noContent().build();
   }
 }

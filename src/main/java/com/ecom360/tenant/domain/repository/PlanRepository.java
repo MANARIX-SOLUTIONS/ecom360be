@@ -12,4 +12,6 @@ public interface PlanRepository extends JpaRepository<Plan, UUID> {
   Optional<Plan> findBySlug(String slug);
 
   List<Plan> findByIsActiveTrueOrderByPriceMonthlyAsc();
+
+  List<Plan> findAllByOrderByPriceMonthlyAsc();
 }

@@ -26,4 +26,24 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
       AND i.dueDate = :dueDate
       """)
   List<Invoice> findUnpaidWithDueDate(@Param("dueDate") LocalDate dueDate);
+
+  @Query(
+      """
+      SELECT i FROM Invoice i
+      WHERE (:businessId IS NULL OR i.businessId = :businessId)
+        AND (:status IS NULL OR i.status = :status)
+        AND (CAST(:from AS timestamp) IS NULL OR i.createdAt >= :from)
+        AND (CAST(:to AS timestamp) IS NULL OR i.createdAt <= :to)
+        AND (:q IS NULL OR :q = '' OR LOWER(i.number) LIKE LOWER(CONCAT('%', :q, '%')))
+      ORDER BY i.createdAt DESC
+      """)
+  Page<Invoice> searchForAdmin(
+      @Param("businessId") UUID businessId,
+      @Param("status") String status,
+      @Param("from") java.time.Instant from,
+      @Param("to") java.time.Instant to,
+      @Param("q") String q,
+      Pageable pageable);
+
+  List<Invoice> findByNumberContainingIgnoreCase(String number, Pageable pageable);
 }

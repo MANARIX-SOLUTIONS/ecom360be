@@ -77,12 +77,11 @@ public class ProductPerformerService {
           "Seules les prestations et les forfaits peuvent être attribués à un employé.");
     }
     Set<UUID> uniqueIds = new LinkedHashSet<>(businessUserIds);
-    Map<UUID, BusinessUser> members =
-        uniqueIds.isEmpty()
-            ? Map.of()
-            : businessUserRepo.findAllById(uniqueIds).stream()
-                .filter(bu -> principal.businessId().equals(bu.getBusinessId()))
-                .collect(Collectors.toMap(BusinessUser::getId, Function.identity()));
+    Map<UUID, BusinessUser> members = uniqueIds.isEmpty()
+        ? Map.of()
+        : businessUserRepo.findAllById(uniqueIds).stream()
+            .filter(bu -> principal.businessId().equals(bu.getBusinessId()))
+            .collect(Collectors.toMap(BusinessUser::getId, Function.identity()));
     for (UUID id : uniqueIds) {
       if (!members.containsKey(id)) {
         throw new ResourceNotFoundException("BusinessUser", id);
@@ -96,7 +95,10 @@ public class ProductPerformerService {
     return mapLinks(performerRepo.findByProductId(product.getId()));
   }
 
-  /** Retire les habilitations dès que l'article n'est plus une prestation ou un forfait. */
+  /**
+   * Retire les habilitations dès que l'article n'est plus une prestation ou un
+   * forfait.
+   */
   @Transactional
   public void dropIfNotService(Product product) {
     if (product.getId() == null || ServiceUnits.isService(product.getUnit())) {
@@ -124,7 +126,8 @@ public class ProductPerformerService {
   }
 
   /**
-   * Règle d'encaissement. {@code null} pour un article retail sans intervenant. L'import commerce
+   * Règle d'encaissement. {@code null} pour un article retail sans intervenant.
+   * L'import commerce
    * n'appelle pas cette méthode.
    */
   public PerformerSnapshot resolveForPosSale(
@@ -141,17 +144,17 @@ public class ProductPerformerService {
       throw new BusinessRuleException(
           "Choisissez l'employé qui réalise « " + product.getName() + " ».");
     }
-    BusinessUser member =
-        businessUserRepo
-            .findById(performerBusinessUserId)
-            .filter(bu -> businessId.equals(bu.getBusinessId()))
-            .orElseThrow(
-                () -> new ResourceNotFoundException("BusinessUser", performerBusinessUserId));
+    BusinessUser member = businessUserRepo
+        .findById(performerBusinessUserId)
+        .filter(bu -> businessId.equals(bu.getBusinessId()))
+        .orElseThrow(
+            () -> new ResourceNotFoundException("BusinessUser", performerBusinessUserId));
     User user = userRepo.findById(member.getUserId()).orElse(null);
     if (!isActiveMember(member, user)) {
       throw new BusinessRuleException("Cet employé n'est pas actif.");
     }
-    if (!performerRepo.existsByProductIdAndBusinessUserId(product.getId(), member.getId())) {
+    if (performerRepo.existsByProductId(product.getId())
+        && !performerRepo.existsByProductIdAndBusinessUserId(product.getId(), member.getId())) {
       throw new BusinessRuleException(
           "Cet employé n'est pas habilité pour « " + product.getName() + " ».");
     }
@@ -161,42 +164,53 @@ public class ProductPerformerService {
     return new PerformerSnapshot(member.getId(), displayName(user));
   }
 
+  /**
+   * Aucune habilitation enregistrée : tous les employés actifs du salon. Une
+   * liste non vide
+   * restreint à ces employés.
+   */
   private List<ActiveMember> eligibleMembers(UUID businessId, UUID storeId, UUID productId) {
-    List<ProductPerformer> links = performerRepo.findByProductId(productId);
-    if (links.isEmpty()) {
+    List<BusinessUser> candidates = candidateMembers(businessId, productId);
+    if (candidates.isEmpty()) {
       return List.of();
     }
-    List<UUID> memberIds = links.stream().map(ProductPerformer::getBusinessUserId).toList();
-    Map<UUID, BusinessUser> members =
-        businessUserRepo.findAllById(memberIds).stream()
-            .filter(bu -> businessId.equals(bu.getBusinessId()))
-            .collect(Collectors.toMap(BusinessUser::getId, Function.identity()));
-    Set<UUID> userIds =
-        members.values().stream().map(BusinessUser::getUserId).collect(Collectors.toSet());
-    Map<UUID, User> users =
-        userIds.isEmpty()
-            ? Map.of()
-            : userRepo.findAllById(userIds).stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
-    Map<UUID, List<BusinessUserStore>> storesByMember =
-        businessUserStoreRepo.findByBusinessUserIdIn(memberIds).stream()
-            .collect(Collectors.groupingBy(BusinessUserStore::getBusinessUserId));
+    Set<UUID> userIds = candidates.stream().map(BusinessUser::getUserId).collect(Collectors.toSet());
+    Map<UUID, User> users = userRepo.findAllById(userIds).stream()
+        .collect(Collectors.toMap(User::getId, Function.identity()));
+    List<UUID> memberIds = candidates.stream().map(BusinessUser::getId).toList();
+    Map<UUID, List<BusinessUserStore>> storesByMember = businessUserStoreRepo.findByBusinessUserIdIn(memberIds).stream()
+        .collect(Collectors.groupingBy(BusinessUserStore::getBusinessUserId));
     List<ActiveMember> eligible = new ArrayList<>();
-    for (UUID memberId : memberIds) {
-      BusinessUser member = members.get(memberId);
-      if (member == null) {
-        continue;
-      }
+    for (BusinessUser member : candidates) {
       User user = users.get(member.getUserId());
       if (!isActiveMember(member, user)) {
         continue;
       }
-      if (!worksAtStore(storesByMember.getOrDefault(memberId, List.of()), storeId)) {
+      if (!worksAtStore(storesByMember.getOrDefault(member.getId(), List.of()), storeId)) {
         continue;
       }
       eligible.add(new ActiveMember(member, displayName(user)));
     }
     return eligible;
+  }
+
+  private List<BusinessUser> candidateMembers(UUID businessId, UUID productId) {
+    List<ProductPerformer> links = performerRepo.findByProductId(productId);
+    if (links.isEmpty()) {
+      return businessUserRepo.findByBusinessId(businessId);
+    }
+    List<UUID> memberIds = links.stream().map(ProductPerformer::getBusinessUserId).toList();
+    Map<UUID, BusinessUser> members = businessUserRepo.findAllById(memberIds).stream()
+        .filter(bu -> businessId.equals(bu.getBusinessId()))
+        .collect(Collectors.toMap(BusinessUser::getId, Function.identity()));
+    List<BusinessUser> ordered = new ArrayList<>();
+    for (UUID memberId : memberIds) {
+      BusinessUser member = members.get(memberId);
+      if (member != null) {
+        ordered.add(member);
+      }
+    }
+    return ordered;
   }
 
   private boolean assignedToStore(UUID businessUserId, UUID storeId) {
@@ -226,16 +240,12 @@ public class ProductPerformerService {
     if (links.isEmpty()) {
       return List.of();
     }
-    List<UUID> memberIds =
-        links.stream().map(ProductPerformer::getBusinessUserId).distinct().toList();
-    Map<UUID, BusinessUser> members =
-        businessUserRepo.findAllById(memberIds).stream()
-            .collect(Collectors.toMap(BusinessUser::getId, Function.identity()));
-    Set<UUID> userIds =
-        members.values().stream().map(BusinessUser::getUserId).collect(Collectors.toSet());
-    Map<UUID, User> users =
-        userRepo.findAllById(userIds).stream()
-            .collect(Collectors.toMap(User::getId, Function.identity()));
+    List<UUID> memberIds = links.stream().map(ProductPerformer::getBusinessUserId).distinct().toList();
+    Map<UUID, BusinessUser> members = businessUserRepo.findAllById(memberIds).stream()
+        .collect(Collectors.toMap(BusinessUser::getId, Function.identity()));
+    Set<UUID> userIds = members.values().stream().map(BusinessUser::getUserId).collect(Collectors.toSet());
+    Map<UUID, User> users = userRepo.findAllById(userIds).stream()
+        .collect(Collectors.toMap(User::getId, Function.identity()));
     List<ProductPerformerResponse> responses = new ArrayList<>();
     for (ProductPerformer link : links) {
       BusinessUser member = members.get(link.getBusinessUserId());
@@ -262,5 +272,6 @@ public class ProductPerformerService {
     }
   }
 
-  private record ActiveMember(BusinessUser businessUser, String name) {}
+  private record ActiveMember(BusinessUser businessUser, String name) {
+  }
 }

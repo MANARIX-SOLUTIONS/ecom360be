@@ -38,13 +38,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * Flux bout-en-bout : provisioning tenant → notification bienvenue via API ; puis rappel d’échéance
+ * Flux bout-en-bout : provisioning tenant → notification bienvenue via API ;
+ * puis rappel d’échéance
  * d’essai/abonnement (service + relisting API).
  */
-@SpringBootTest(
-    classes = Ecom360Application.class,
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {"app.subscription.billing-reminders-enabled=true"})
+@SpringBootTest(classes = Ecom360Application.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "app.subscription.billing-reminders-enabled=true" })
 @ActiveProfiles("test")
 class NotificationE2EIT {
 
@@ -59,12 +58,10 @@ class NotificationE2EIT {
   }
 
   private static void ensureDatabaseExists() {
-    try (Connection conn =
-            DriverManager.getConnection(
-                "jdbc:postgresql://localhost:5432/postgres", "postgres", "postgres");
+    try (Connection conn = DriverManager.getConnection(
+        "jdbc:postgresql://localhost:5432/postgres", "postgres", "postgres");
         Statement checkStmt = conn.createStatement();
-        ResultSet rs =
-            checkStmt.executeQuery("SELECT 1 FROM pg_database WHERE datname = '" + TEST_DB + "'")) {
+        ResultSet rs = checkStmt.executeQuery("SELECT 1 FROM pg_database WHERE datname = '" + TEST_DB + "'")) {
       if (!rs.next()) {
         try (Statement createStmt = conn.createStatement()) {
           createStmt.execute("CREATE DATABASE " + TEST_DB);
@@ -75,17 +72,27 @@ class NotificationE2EIT {
     }
   }
 
-  @LocalServerPort int port;
+  @LocalServerPort
+  int port;
 
-  @Autowired AuthService authService;
-  @Autowired JwtService jwtService;
-  @Autowired SubscriptionRepository subscriptionRepository;
-  @Autowired BusinessRoleRepository businessRoleRepository;
-  @Autowired SubscriptionReminderService subscriptionReminderService;
-  @Autowired BillingReminderService billingReminderService;
-  @Autowired InvoiceRepository invoiceRepository;
-  @Autowired PasswordEncoder passwordEncoder;
-  @Autowired TestRestTemplate restTemplate;
+  @Autowired
+  AuthService authService;
+  @Autowired
+  JwtService jwtService;
+  @Autowired
+  SubscriptionRepository subscriptionRepository;
+  @Autowired
+  BusinessRoleRepository businessRoleRepository;
+  @Autowired
+  SubscriptionReminderService subscriptionReminderService;
+  @Autowired
+  BillingReminderService billingReminderService;
+  @Autowired
+  InvoiceRepository invoiceRepository;
+  @Autowired
+  PasswordEncoder passwordEncoder;
+  @Autowired
+  TestRestTemplate restTemplate;
 
   private String bearer(UUID userId, String email, UUID businessId, UUID roleId) {
     return jwtService.generateAccessToken(userId, email, businessId, "PROPRIETAIRE", roleId, false);
@@ -99,7 +106,8 @@ class NotificationE2EIT {
         url,
         HttpMethod.GET,
         new HttpEntity<>(headers),
-        new ParameterizedTypeReference<PageResponse<NotificationResponse>>() {});
+        new ParameterizedTypeReference<PageResponse<NotificationResponse>>() {
+        });
   }
 
   @Test
@@ -107,19 +115,17 @@ class NotificationE2EIT {
     String uniq = UUID.randomUUID().toString().substring(0, 8);
     String email = "notif-e2e-" + uniq + "@example.com";
 
-    ProvisionedTenant tenant =
-        authService.provisionTenantAfterDemoApproval(
-            "Notif Tester",
-            email,
-            passwordEncoder.encode("NotifE2E!1"),
-            "+221770000001",
-            "Boutique " + uniq);
+    ProvisionedTenant tenant = authService.provisionTenantAfterDemoApproval(
+        "Notif Tester",
+        email,
+        passwordEncoder.encode("NotifE2E!1"),
+        "+221770000001",
+        "Boutique " + uniq);
 
-    UUID roleId =
-        businessRoleRepository
-            .findByBusinessIdAndCode(tenant.businessId(), "PROPRIETAIRE")
-            .orElseThrow()
-            .getId();
+    UUID roleId = businessRoleRepository
+        .findByBusinessIdAndCode(tenant.businessId(), "PROPRIETAIRE")
+        .orElseThrow()
+        .getId();
 
     String token = bearer(tenant.userId(), email, tenant.businessId(), roleId);
 
@@ -129,10 +135,9 @@ class NotificationE2EIT {
     assertThat(first.getBody().content())
         .anyMatch(n -> "system".equals(n.type()) && n.title().contains("Bienvenue"));
 
-    Subscription sub =
-        subscriptionRepository
-            .findFirstByBusinessIdOrderByCreatedAtDesc(tenant.businessId())
-            .orElseThrow();
+    Subscription sub = subscriptionRepository
+        .findFirstByBusinessIdOrderByCreatedAtDesc(tenant.businessId())
+        .orElseThrow();
     sub.setCurrentPeriodEnd(LocalDate.now().plusDays(7));
     subscriptionRepository.save(sub);
 
@@ -143,11 +148,10 @@ class NotificationE2EIT {
     assertThat(second.getBody()).isNotNull();
     assertThat(second.getBody().content())
         .anyMatch(
-            n ->
-                "subscription".equals(n.type())
-                    && !n.title().isBlank()
-                    && n.actionUrl() != null
-                    && n.actionUrl().endsWith("/settings/subscription"));
+            n -> "subscription".equals(n.type())
+                && !n.title().isBlank()
+                && n.actionUrl() != null
+                && n.actionUrl().endsWith("/settings/subscription"));
 
     assertThat(second.getBody().content().stream().filter(n -> "subscription".equals(n.type())))
         .hasSize(1);
@@ -164,25 +168,22 @@ class NotificationE2EIT {
     String uniq = UUID.randomUUID().toString().substring(0, 8);
     String email = "notif-billing-" + uniq + "@example.com";
 
-    ProvisionedTenant tenant =
-        authService.provisionTenantAfterDemoApproval(
-            "Billing Tester",
-            email,
-            passwordEncoder.encode("BillingE2E!1"),
-            "+221770000002",
-            "Facture " + uniq);
+    ProvisionedTenant tenant = authService.provisionTenantAfterDemoApproval(
+        "Billing Tester",
+        email,
+        passwordEncoder.encode("BillingE2E!1"),
+        "+221770000002",
+        "Facture " + uniq);
 
-    UUID roleId =
-        businessRoleRepository
-            .findByBusinessIdAndCode(tenant.businessId(), "PROPRIETAIRE")
-            .orElseThrow()
-            .getId();
+    UUID roleId = businessRoleRepository
+        .findByBusinessIdAndCode(tenant.businessId(), "PROPRIETAIRE")
+        .orElseThrow()
+        .getId();
     String token = bearer(tenant.userId(), email, tenant.businessId(), roleId);
 
-    Subscription sub =
-        subscriptionRepository
-            .findFirstByBusinessIdOrderByCreatedAtDesc(tenant.businessId())
-            .orElseThrow();
+    Subscription sub = subscriptionRepository
+        .findFirstByBusinessIdOrderByCreatedAtDesc(tenant.businessId())
+        .orElseThrow();
 
     Invoice inv = new Invoice();
     inv.setBusinessId(tenant.businessId());
@@ -200,12 +201,11 @@ class NotificationE2EIT {
     assertThat(first.getBody()).isNotNull();
     assertThat(first.getBody().content())
         .anyMatch(
-            n ->
-                "billing".equals(n.type())
-                    && n.title() != null
-                    && n.title().contains("Facturation")
-                    && n.actionUrl() != null
-                    && n.actionUrl().endsWith("/settings/subscription"));
+            n -> "billing".equals(n.type())
+                && n.title() != null
+                && n.title().contains("Facture ")
+                && n.actionUrl() != null
+                && n.actionUrl().endsWith("/settings/subscription"));
     assertThat(first.getBody().content().stream().filter(n -> "billing".equals(n.type())))
         .hasSize(1);
 

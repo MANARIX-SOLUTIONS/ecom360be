@@ -305,10 +305,8 @@ public class StockService {
       return;
     }
     boolean alertsOn =
-        subscriptionService
-            .getPlanForBusiness(businessId)
-            .map(plan -> Boolean.TRUE.equals(plan.getFeatureStockAlerts()))
-            .orElse(true);
+        subscriptionService.isFeatureGranted(
+            businessId, com.ecom360.tenant.domain.model.PlanFeatures.STOCK_ALERTS, true);
     if (!alertsOn) {
       return;
     }

@@ -115,10 +115,11 @@ public class AdminBusinessService {
     Map<UUID, AdminBusinessSubscriptionInfo> subscriptionInfoMap =
         buildSubscriptionInfos(latestSubs);
     Map<UUID, Integer> storesMap = loadStoresCount(bizIds);
+    Map<UUID, Integer> usersMap = loadUsersCount(bizIds);
     Map<UUID, Long> revenueMap = loadMonthlyRevenue(bizIds);
 
     return businesses.map(
-        b -> map(b, ownerMap, planMap, subscriptionInfoMap, storesMap, revenueMap));
+        b -> map(b, ownerMap, planMap, subscriptionInfoMap, storesMap, usersMap, revenueMap));
   }
 
   public AdminBusinessResponse getById(UUID businessId, UserPrincipal p) {
@@ -133,8 +134,9 @@ public class AdminBusinessService {
     Map<UUID, AdminBusinessSubscriptionInfo> subscriptionInfoMap =
         buildSubscriptionInfos(latestSubs);
     Map<UUID, Integer> storesMap = loadStoresCount(bizIds);
+    Map<UUID, Integer> usersMap = loadUsersCount(bizIds);
     Map<UUID, Long> revenueMap = loadMonthlyRevenue(bizIds);
-    return map(b, ownerMap, planMap, subscriptionInfoMap, storesMap, revenueMap);
+    return map(b, ownerMap, planMap, subscriptionInfoMap, storesMap, usersMap, revenueMap);
   }
 
   @Transactional
@@ -390,7 +392,14 @@ public class AdminBusinessService {
   }
 
   public List<AdminPlanItem> listPlansForAdmin(UserPrincipal p) {
-    return planRepository.findByIsActiveTrueOrderByPriceMonthlyAsc().stream()
+    if (p == null || !p.isPlatformAdmin()) {
+      throw new com.ecom360.shared.domain.exception.AccessDeniedException("Platform admin only");
+    }
+    Map<UUID, Long> subscribed =
+        subscriptionRepository.findAll().stream()
+            .filter(Subscription::isActive)
+            .collect(Collectors.groupingBy(Subscription::getPlanId, Collectors.counting()));
+    return planRepository.findAllByOrderByPriceMonthlyAsc().stream()
         .map(
             plan ->
                 new AdminPlanItem(
@@ -398,7 +407,18 @@ public class AdminBusinessService {
                     plan.getSlug(),
                     plan.getName(),
                     plan.getPriceMonthly(),
-                    plan.getPriceYearly()))
+                    plan.getPriceYearly(),
+                    plan.getMaxStores(),
+                    plan.getMaxUsers(),
+                    Boolean.TRUE.equals(plan.getIsActive()),
+                    subscribed.getOrDefault(plan.getId(), 0L),
+                    com.ecom360.tenant.domain.model.PlanFeatures.enabledLabels(plan),
+                    plan.getMaxProducts() == null ? 0 : plan.getMaxProducts(),
+                    plan.getMaxSalesPerMonth() == null ? 0 : plan.getMaxSalesPerMonth(),
+                    plan.getMaxClients() == null ? 0 : plan.getMaxClients(),
+                    plan.getMaxSuppliers() == null ? 0 : plan.getMaxSuppliers(),
+                    plan.getDataRetentionMonths() == null ? 0 : plan.getDataRetentionMonths(),
+                    com.ecom360.tenant.domain.model.PlanFeatures.snapshot(plan)))
         .toList();
   }
 
@@ -482,6 +502,10 @@ public class AdminBusinessService {
     if (daysRemaining < 0) {
       daysRemaining = 0;
     }
+    int amount =
+        "yearly".equalsIgnoreCase(sub.getBillingCycle())
+            ? Optional.ofNullable(plan.getPriceYearly()).orElse(0)
+            : Optional.ofNullable(plan.getPriceMonthly()).orElse(0);
     return new AdminBusinessSubscriptionInfo(
         plan.getSlug(),
         plan.getName(),
@@ -491,7 +515,19 @@ public class AdminBusinessService {
         sub.getCurrentPeriodEnd(),
         daysRemaining,
         Boolean.TRUE.equals(sub.getCancelAtPeriodEnd()),
-        sub.isTrialing());
+        sub.isTrialing(),
+        amount,
+        "XOF");
+  }
+
+  private Map<UUID, Integer> loadUsersCount(List<UUID> bizIds) {
+    if (bizIds.isEmpty()) {
+      return Map.of();
+    }
+    return businessUserRepository.countUsersByBusinessIds(bizIds).stream()
+        .collect(
+            Collectors.toMap(
+                row -> (UUID) row[0], row -> ((Number) row[1]).intValue(), (a, b) -> a));
   }
 
   private Map<UUID, Integer> loadStoresCount(List<UUID> bizIds) {
@@ -521,6 +557,7 @@ public class AdminBusinessService {
       Map<UUID, String> planMap,
       Map<UUID, AdminBusinessSubscriptionInfo> subscriptionInfoMap,
       Map<UUID, Integer> storesMap,
+      Map<UUID, Integer> usersMap,
       Map<UUID, Long> revenueMap) {
     long revenue = revenueMap.getOrDefault(b.getId(), 0L);
     return new AdminBusinessResponse(
@@ -533,6 +570,7 @@ public class AdminBusinessService {
         planMap.getOrDefault(b.getId(), "-"),
         b.getStatus(),
         storesMap.getOrDefault(b.getId(), 0),
+        usersMap.getOrDefault(b.getId(), 0),
         formatRevenue(revenue),
         b.getCreatedAt(),
         b.getTrialEndsAt(),

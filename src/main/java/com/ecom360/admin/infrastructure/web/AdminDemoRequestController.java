@@ -1,5 +1,6 @@
 package com.ecom360.admin.infrastructure.web;
 
+import com.ecom360.identity.application.dto.DemoApproveResponse;
 import com.ecom360.identity.application.dto.DemoRejectRequest;
 import com.ecom360.identity.application.dto.DemoRequestResponse;
 import com.ecom360.identity.application.service.DemoRequestService;
@@ -30,19 +31,19 @@ public class AdminDemoRequestController {
   @Operation(summary = "List demo requests")
   public ResponseEntity<PageResponse<DemoRequestResponse>> list(
       @RequestParam(required = false) String status,
+      @RequestParam(required = false) String search,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size,
       @AuthenticationPrincipal UserPrincipal p) {
     return ResponseEntity.ok(
-        PageResponse.of(demoRequestService.list(p, status, page, Math.min(size, 100))));
+        PageResponse.of(demoRequestService.list(p, status, search, page, Math.min(size, 100))));
   }
 
   @PostMapping("/{id}/approve")
   @Operation(summary = "Approve demo request — creates tenant and trial")
-  public ResponseEntity<Void> approve(
+  public ResponseEntity<DemoApproveResponse> approve(
       @PathVariable UUID id, @AuthenticationPrincipal UserPrincipal p) {
-    demoRequestService.approve(id, p);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(demoRequestService.approve(id, p));
   }
 
   @PostMapping("/{id}/reject")

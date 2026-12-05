@@ -10,9 +10,12 @@ import com.ecom360.shared.infrastructure.cache.CachedLookups;
 import com.ecom360.tenant.application.dto.PlanResponse;
 import com.ecom360.tenant.application.dto.SubscriptionResponse;
 import com.ecom360.tenant.domain.model.Business;
+import com.ecom360.tenant.domain.model.BusinessFeatureOverride;
 import com.ecom360.tenant.domain.model.Plan;
+import com.ecom360.tenant.domain.model.PlanFeatures;
 import com.ecom360.tenant.domain.model.Subscription;
 import com.ecom360.tenant.domain.model.SubscriptionStatus;
+import com.ecom360.tenant.domain.repository.BusinessFeatureOverrideRepository;
 import com.ecom360.tenant.domain.repository.BusinessRepository;
 import com.ecom360.tenant.domain.repository.PlanRepository;
 import com.ecom360.tenant.domain.repository.SubscriptionRepository;
@@ -37,6 +40,7 @@ public class SubscriptionService {
   private final RolePermissionService permissionService;
   private final SubscriptionCheckoutNotificationService checkoutNotificationService;
   private final CachedLookups cachedLookups;
+  private final BusinessFeatureOverrideRepository featureOverrideRepository;
 
   public SubscriptionService(
       SubscriptionRepository subscriptionRepository,
@@ -44,13 +48,15 @@ public class SubscriptionService {
       BusinessRepository businessRepository,
       RolePermissionService permissionService,
       SubscriptionCheckoutNotificationService checkoutNotificationService,
-      CachedLookups cachedLookups) {
+      CachedLookups cachedLookups,
+      BusinessFeatureOverrideRepository featureOverrideRepository) {
     this.subscriptionRepository = subscriptionRepository;
     this.planRepository = planRepository;
     this.businessRepository = businessRepository;
     this.permissionService = permissionService;
     this.checkoutNotificationService = checkoutNotificationService;
     this.cachedLookups = cachedLookups;
+    this.featureOverrideRepository = featureOverrideRepository;
   }
 
   /** Create trial subscription for new business. Trial allowed only once per business. */
@@ -189,40 +195,79 @@ public class SubscriptionService {
     return requestedFrom;
   }
 
+  /**
+   * Plan entitlement, unless this business has an explicit override. No plan and no override is
+   * off.
+   */
+  public boolean hasFeature(UUID businessId, String key) {
+    return resolveFeature(businessId, key).enabled();
+  }
+
+  /**
+   * True only when a plan or an override exists and the effective value is off. Callers that used
+   * {@code ifPresent} stay permissive when neither is set.
+   */
+  public boolean isFeatureDenied(UUID businessId, String key) {
+    FeatureDecision decision = resolveFeature(businessId, key);
+    return decision.set() && !decision.enabled();
+  }
+
+  /**
+   * Effective entitlement. {@code whenUnset} applies when the business has neither a plan nor an
+   * override.
+   */
+  public boolean isFeatureGranted(UUID businessId, String key, boolean whenUnset) {
+    FeatureDecision decision = resolveFeature(businessId, key);
+    return decision.set() ? decision.enabled() : whenUnset;
+  }
+
+  private FeatureDecision resolveFeature(UUID businessId, String key) {
+    if (businessId == null) {
+      return new FeatureDecision(false, false);
+    }
+    Boolean override =
+        featureOverrideRepository
+            .findByBusinessIdAndFeatureKey(businessId, key)
+            .map(BusinessFeatureOverride::getEnabled)
+            .orElse(null);
+    Plan plan = getPlanForBusiness(businessId).orElse(null);
+    boolean set = override != null || plan != null;
+    return new FeatureDecision(set, PlanFeatures.effective(plan, override, key));
+  }
+
+  private record FeatureDecision(boolean set, boolean enabled) {}
+
   public void requireFeatureReports(UUID businessId) {
-    var plan =
-        getPlanForBusiness(businessId)
-            .orElseThrow(
-                () ->
-                    new AccessDeniedException(
-                        "Aucun abonnement actif. Souscrivez à un plan pour accéder aux rapports."));
-    if (!Boolean.TRUE.equals(plan.getFeatureReports())) {
+    getPlanForBusiness(businessId)
+        .orElseThrow(
+            () ->
+                new AccessDeniedException(
+                    "Aucun abonnement actif. Souscrivez à un plan pour accéder aux rapports."));
+    if (!hasFeature(businessId, PlanFeatures.REPORTS)) {
       throw new AccessDeniedException(
           "Rapports et analyses non inclus dans le plan Starter. Passez au plan Pro.");
     }
   }
 
   public void requireFeatureApi(UUID businessId) {
-    var plan =
-        getPlanForBusiness(businessId)
-            .orElseThrow(
-                () ->
-                    new AccessDeniedException(
-                        "Aucun abonnement actif. Souscrivez à un plan Business pour l'API."));
-    if (!Boolean.TRUE.equals(plan.getFeatureApi())) {
+    getPlanForBusiness(businessId)
+        .orElseThrow(
+            () ->
+                new AccessDeniedException(
+                    "Aucun abonnement actif. Souscrivez à un plan Business pour l'API."));
+    if (!hasFeature(businessId, PlanFeatures.API)) {
       throw new AccessDeniedException(
           "API, clés d'accès et webhooks sont réservés au plan Business.");
     }
   }
 
   public void requireSupplierTracking(UUID businessId) {
-    var plan =
-        getPlanForBusiness(businessId)
-            .orElseThrow(
-                () ->
-                    new AccessDeniedException(
-                        "Aucun abonnement actif. Souscrivez à un plan pour les fournisseurs."));
-    if (!Boolean.TRUE.equals(plan.getFeatureSupplierTracking())) {
+    getPlanForBusiness(businessId)
+        .orElseThrow(
+            () ->
+                new AccessDeniedException(
+                    "Aucun abonnement actif. Souscrivez à un plan pour les fournisseurs."));
+    if (!hasFeature(businessId, PlanFeatures.SUPPLIER_TRACKING)) {
       throw new AccessDeniedException(
           "Commandes et suivi fournisseurs avancé non inclus dans votre plan. Passez au plan Pro.");
     }

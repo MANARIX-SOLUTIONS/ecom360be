@@ -38,6 +38,8 @@ public class AdminSubscriptionPaymentController {
   public ResponseEntity<PageResponse<AdminSubscriptionPaymentResponse>> list(
       @RequestParam(required = false) UUID businessId,
       @RequestParam(required = false) String status,
+      @RequestParam(required = false) String provider,
+      @RequestParam(required = false) String channel,
       @RequestParam(required = false) String from,
       @RequestParam(required = false) String to,
       @RequestParam(defaultValue = "0") int page,
@@ -47,7 +49,14 @@ public class AdminSubscriptionPaymentController {
     Instant toI = SubscriptionCheckoutService.parseInstantOrDate(to, true);
     return ResponseEntity.ok(
         checkoutService.listAdminPayments(
-            businessId, status, fromI, toI, page, Math.min(size, ApiConstants.MAX_PAGE_SIZE)));
+            businessId,
+            status,
+            provider,
+            channel,
+            fromI,
+            toI,
+            page,
+            Math.min(size, ApiConstants.MAX_PAGE_SIZE)));
   }
 
   @PostMapping("/{intentId}/mark-paid")

@@ -98,7 +98,8 @@ public class BusinessProfileService {
           .getPlanForBusiness(p.businessId())
           .ifPresent(
               plan -> {
-                if (!Boolean.TRUE.equals(plan.getFeatureCustomBranding())) {
+                if (subscriptionService.isFeatureDenied(
+                    p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.CUSTOM_BRANDING)) {
                   throw new AccessDeniedException(
                       "Personnalisation (logo) réservée au plan Business.");
                 }
@@ -120,7 +121,8 @@ public class BusinessProfileService {
         .getPlanForBusiness(p.businessId())
         .ifPresent(
             plan -> {
-              if (!Boolean.TRUE.equals(plan.getFeatureCustomBranding())) {
+              if (subscriptionService.isFeatureDenied(
+                  p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.CUSTOM_BRANDING)) {
                 throw new AccessDeniedException(
                     "Personnalisation (logo) réservée au plan Business.");
               }

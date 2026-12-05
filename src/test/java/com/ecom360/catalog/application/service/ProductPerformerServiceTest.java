@@ -36,13 +36,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ProductPerformerServiceTest {
 
-  @Mock private ProductRepository productRepo;
-  @Mock private ProductPerformerRepository performerRepo;
-  @Mock private BusinessUserRepository businessUserRepo;
-  @Mock private BusinessUserStoreRepository businessUserStoreRepo;
-  @Mock private UserRepository userRepo;
-  @Mock private StoreRepository storeRepo;
-  @Mock private RolePermissionService permissionService;
+  @Mock
+  private ProductRepository productRepo;
+  @Mock
+  private ProductPerformerRepository performerRepo;
+  @Mock
+  private BusinessUserRepository businessUserRepo;
+  @Mock
+  private BusinessUserStoreRepository businessUserStoreRepo;
+  @Mock
+  private UserRepository userRepo;
+  @Mock
+  private StoreRepository storeRepo;
+  @Mock
+  private RolePermissionService permissionService;
 
   private ProductPerformerService service;
   private UUID businessId;
@@ -51,19 +58,17 @@ class ProductPerformerServiceTest {
 
   @BeforeEach
   void setUp() {
-    service =
-        new ProductPerformerService(
-            productRepo,
-            performerRepo,
-            businessUserRepo,
-            businessUserStoreRepo,
-            userRepo,
-            storeRepo,
-            permissionService);
+    service = new ProductPerformerService(
+        productRepo,
+        performerRepo,
+        businessUserRepo,
+        businessUserStoreRepo,
+        userRepo,
+        storeRepo,
+        permissionService);
     businessId = UUID.randomUUID();
     storeId = UUID.randomUUID();
-    principal =
-        new UserPrincipal(UUID.randomUUID(), "owner@test.sn", businessId, "OWNER", null, false);
+    principal = new UserPrincipal(UUID.randomUUID(), "owner@test.sn", businessId, "OWNER", null, false);
   }
 
   @Test
@@ -73,7 +78,7 @@ class ProductPerformerServiceTest {
         .thenReturn(Optional.of(product));
 
     assertThatThrownBy(
-            () -> service.replace(product.getId(), List.of(UUID.randomUUID()), principal))
+        () -> service.replace(product.getId(), List.of(UUID.randomUUID()), principal))
         .isInstanceOf(BusinessRuleException.class);
     verify(performerRepo, never()).save(any());
   }
@@ -110,7 +115,7 @@ class ProductPerformerServiceTest {
     Product product = product("pièce");
 
     assertThatThrownBy(
-            () -> service.resolveForPosSale(businessId, storeId, product, UUID.randomUUID()))
+        () -> service.resolveForPosSale(businessId, storeId, product, UUID.randomUUID()))
         .isInstanceOf(BusinessRuleException.class);
   }
 
@@ -123,13 +128,56 @@ class ProductPerformerServiceTest {
   void performerNotHabilitatedIsRefused() {
     Product product = product("prestation");
     BusinessUser member = activeMember("Awa Diop");
+    when(performerRepo.existsByProductId(product.getId())).thenReturn(true);
     when(performerRepo.existsByProductIdAndBusinessUserId(product.getId(), member.getId()))
         .thenReturn(false);
 
     assertThatThrownBy(
-            () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
+        () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
         .isInstanceOf(BusinessRuleException.class)
         .hasMessageContaining("habilité");
+  }
+
+  @Test
+  void openServiceAcceptsActiveMemberOfTheStore() {
+    Product product = product("prestation");
+    BusinessUser member = activeMember("Awa Diop");
+    when(performerRepo.existsByProductId(product.getId())).thenReturn(false);
+    when(businessUserStoreRepo.findByBusinessUserId(member.getId()))
+        .thenReturn(List.of(BusinessUserStore.create(member.getId(), storeId)));
+
+    PerformerSnapshot snapshot = service.resolveForPosSale(businessId, storeId, product, member.getId());
+
+    assertThat(snapshot).isEqualTo(new PerformerSnapshot(member.getId(), "Awa Diop"));
+    verify(performerRepo, never())
+        .existsByProductIdAndBusinessUserId(product.getId(), member.getId());
+  }
+
+  @Test
+  void openServiceRefusesMemberAssignedToAnotherStore() {
+    Product product = product("prestation");
+    BusinessUser member = activeMember("Awa Diop");
+    when(performerRepo.existsByProductId(product.getId())).thenReturn(false);
+    when(businessUserStoreRepo.findByBusinessUserId(member.getId()))
+        .thenReturn(List.of(BusinessUserStore.create(member.getId(), UUID.randomUUID())));
+
+    assertThatThrownBy(
+        () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
+        .isInstanceOf(BusinessRuleException.class)
+        .hasMessageContaining("salon");
+  }
+
+  @Test
+  void openServiceRefusesInactiveMember() {
+    Product product = product("prestation");
+    BusinessUser member = activeMember("Awa Diop");
+    member.setIsActive(false);
+
+    assertThatThrownBy(
+        () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
+        .isInstanceOf(BusinessRuleException.class)
+        .hasMessageContaining("actif");
+    verify(performerRepo, never()).existsByProductId(any());
   }
 
   @Test
@@ -139,7 +187,7 @@ class ProductPerformerServiceTest {
     member.setIsActive(false);
 
     assertThatThrownBy(
-            () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
+        () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
         .isInstanceOf(BusinessRuleException.class)
         .hasMessageContaining("actif");
   }
@@ -151,7 +199,7 @@ class ProductPerformerServiceTest {
     userRepo.findById(member.getUserId()).orElseThrow().setIsActive(false);
 
     assertThatThrownBy(
-            () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
+        () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
         .isInstanceOf(BusinessRuleException.class)
         .hasMessageContaining("actif");
   }
@@ -164,7 +212,7 @@ class ProductPerformerServiceTest {
         .thenReturn(List.of(BusinessUserStore.create(member.getId(), UUID.randomUUID())));
 
     assertThatThrownBy(
-            () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
+        () -> service.resolveForPosSale(businessId, storeId, product, member.getId()))
         .isInstanceOf(BusinessRuleException.class)
         .hasMessageContaining("salon");
   }
@@ -175,8 +223,7 @@ class ProductPerformerServiceTest {
     BusinessUser member = habilitated(product, activeMember("Awa Diop"));
     when(businessUserStoreRepo.findByBusinessUserId(member.getId())).thenReturn(List.of());
 
-    PerformerSnapshot snapshot =
-        service.resolveForPosSale(businessId, storeId, product, member.getId());
+    PerformerSnapshot snapshot = service.resolveForPosSale(businessId, storeId, product, member.getId());
 
     assertThat(snapshot).isEqualTo(new PerformerSnapshot(member.getId(), "Awa Diop"));
   }
@@ -223,8 +270,34 @@ class ProductPerformerServiceTest {
     when(businessUserStoreRepo.findByBusinessUserIdIn(any()))
         .thenReturn(List.of(BusinessUserStore.create(away.getId(), UUID.randomUUID())));
 
-    List<EligiblePerformerResponse> eligible =
-        service.eligible(storeId, product.getId(), principal);
+    List<EligiblePerformerResponse> eligible = service.eligible(storeId, product.getId(), principal);
+
+    assertThat(eligible).containsExactly(new EligiblePerformerResponse(awa.getId(), "Awa Diop"));
+  }
+
+  @Test
+  void eligibleWithoutLinksReturnsActiveMembersOfTheStore() {
+    Product product = product("prestation");
+    when(productRepo.findByBusinessIdAndId(businessId, product.getId()))
+        .thenReturn(Optional.of(product));
+    Store store = Store.create(businessId, "Salon", null, null);
+    when(storeRepo.findById(storeId)).thenReturn(Optional.of(store));
+    BusinessUser awa = member();
+    BusinessUser away = member();
+    BusinessUser inactive = member();
+    inactive.setIsActive(false);
+    when(performerRepo.findByProductId(product.getId())).thenReturn(List.of());
+    when(businessUserRepo.findByBusinessId(businessId)).thenReturn(List.of(awa, away, inactive));
+    when(userRepo.findAllById(any()))
+        .thenReturn(
+            List.of(
+                user(awa.getUserId(), "Awa Diop"),
+                user(away.getUserId(), "Ndeye Fall"),
+                user(inactive.getUserId(), "Moussa Ba")));
+    when(businessUserStoreRepo.findByBusinessUserIdIn(any()))
+        .thenReturn(List.of(BusinessUserStore.create(away.getId(), UUID.randomUUID())));
+
+    List<EligiblePerformerResponse> eligible = service.eligible(storeId, product.getId(), principal);
 
     assertThat(eligible).containsExactly(new EligiblePerformerResponse(awa.getId(), "Awa Diop"));
   }
@@ -260,6 +333,7 @@ class ProductPerformerServiceTest {
   }
 
   private BusinessUser habilitated(Product product, BusinessUser member) {
+    when(performerRepo.existsByProductId(product.getId())).thenReturn(true);
     when(performerRepo.existsByProductIdAndBusinessUserId(product.getId(), member.getId()))
         .thenReturn(true);
     return member;

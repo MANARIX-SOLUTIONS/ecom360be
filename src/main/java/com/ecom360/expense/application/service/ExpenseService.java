@@ -44,7 +44,8 @@ public class ExpenseService {
         .getPlanForBusiness(p.businessId())
         .ifPresent(
             plan -> {
-              if (!Boolean.TRUE.equals(plan.getFeatureExpenses())) {
+              if (subscriptionService.isFeatureDenied(
+                  p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.EXPENSES)) {
                 throw new BusinessRuleException(
                     "Suivi des dépenses non inclus dans votre plan. Passez à un plan supérieur.");
               }
@@ -104,7 +105,8 @@ public class ExpenseService {
         .getPlanForBusiness(p.businessId())
         .ifPresent(
             plan -> {
-              if (!Boolean.TRUE.equals(plan.getFeatureExpenses())) {
+              if (subscriptionService.isFeatureDenied(
+                  p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.EXPENSES)) {
                 throw new BusinessRuleException(
                     "Suivi des dépenses non inclus dans votre plan. Passez à un plan supérieur.");
               }

@@ -35,11 +35,26 @@ public class BusinessUserController {
     return ResponseEntity.ok(businessUserService.list(p));
   }
 
+  @GetMapping("/assignable-stores")
+  @Operation(summary = "Boutiques actives proposées pour l'affectation")
+  public ResponseEntity<List<StoreResponse>> listAssignableStores(
+      @AuthenticationPrincipal UserPrincipal p) {
+    return ResponseEntity.ok(businessUserService.listAssignableStores(p));
+  }
+
   @PostMapping
   @Operation(summary = "Invite user to business")
   public ResponseEntity<BusinessUserResponse> invite(
       @Valid @RequestBody InviteUserRequest req, @AuthenticationPrincipal UserPrincipal p) {
     return ResponseEntity.status(201).body(businessUserService.invite(req, p));
+  }
+
+  @DeleteMapping("/{id}")
+  @Operation(summary = "Deactivate a team member (not the owner)")
+  public ResponseEntity<Void> deactivateManager(
+      @PathVariable UUID id, @AuthenticationPrincipal UserPrincipal p) {
+    businessUserService.deactivateManager(id, p);
+    return ResponseEntity.noContent().build();
   }
 
   @PutMapping("/{id}/stores")

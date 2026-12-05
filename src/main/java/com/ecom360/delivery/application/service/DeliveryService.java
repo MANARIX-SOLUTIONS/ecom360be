@@ -47,7 +47,8 @@ public class DeliveryService {
         .getPlanForBusiness(p.businessId())
         .ifPresent(
             plan -> {
-              if (!Boolean.TRUE.equals(plan.getFeatureDeliveryCouriers())) {
+              if (subscriptionService.isFeatureDenied(
+                  p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.DELIVERY_COURIERS)) {
                 throw new AccessDeniedException(
                     "Gestion des livreurs non incluse dans votre plan.");
               }

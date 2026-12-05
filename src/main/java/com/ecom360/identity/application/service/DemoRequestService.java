@@ -94,17 +94,26 @@ public class DemoRequestService {
   }
 
   public Page<DemoRequestResponse> list(UserPrincipal admin, String status, int page, int size) {
+    return list(admin, status, null, page, size);
+  }
+
+  public Page<DemoRequestResponse> list(
+      UserPrincipal admin, String status, String search, int page, int size) {
     requirePlatformAdmin(admin);
     Pageable pg = PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending());
+    String normalizedStatus = status != null && !status.isBlank() ? status.trim() : null;
+    String normalizedSearch = search != null && !search.isBlank() ? search.trim() : null;
     Page<DemoRequest> p =
-        status != null && !status.isBlank()
-            ? demoRequestRepo.findByStatusOrderByCreatedAtDesc(status.trim(), pg)
-            : demoRequestRepo.findAllByOrderByCreatedAtDesc(pg);
+        normalizedSearch != null
+            ? demoRequestRepo.search(normalizedStatus, normalizedSearch, pg)
+            : normalizedStatus != null
+                ? demoRequestRepo.findByStatusOrderByCreatedAtDesc(normalizedStatus, pg)
+                : demoRequestRepo.findAllByOrderByCreatedAtDesc(pg);
     return p.map(this::map);
   }
 
   @Transactional
-  public void approve(UUID id, UserPrincipal admin) {
+  public DemoApproveResponse approve(UUID id, UserPrincipal admin) {
     requirePlatformAdmin(admin);
     DemoRequest dr =
         demoRequestRepo
@@ -144,6 +153,8 @@ public class DemoRequestService {
         // compte créé même si l'e-mail échoue
       }
     }
+    return new DemoApproveResponse(
+        dr.getId(), pt.businessId(), pt.userId(), dr.getEmail(), dr.getBusinessName());
   }
 
   @Transactional

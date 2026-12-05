@@ -293,11 +293,20 @@ public class SubscriptionCheckoutService {
 
   @Transactional(readOnly = true)
   public PageResponse<AdminSubscriptionPaymentResponse> listAdminPayments(
-      UUID businessId, String status, Instant from, Instant to, int page, int size) {
+      UUID businessId,
+      String status,
+      String provider,
+      String channel,
+      Instant from,
+      Instant to,
+      int page,
+      int size) {
     Page<SubscriptionPaymentIntent> result =
         intentRepository.search(
             businessId,
-            status != null && !status.isBlank() ? status : null,
+            blankToNull(status),
+            blankToNull(provider),
+            blankToNull(channel),
             from,
             to,
             PageRequest.of(page, size));
@@ -519,6 +528,10 @@ public class SubscriptionCheckoutService {
         intent.getPaidAt(),
         intent.getCreatedAt(),
         intent.getCreatedByUserId());
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
   }
 
   private static String normalizeChannel(String channel) {

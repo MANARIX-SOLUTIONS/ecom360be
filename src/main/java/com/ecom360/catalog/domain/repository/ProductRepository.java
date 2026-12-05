@@ -20,7 +20,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.isActive = TRUE
             ORDER BY p.updatedAt DESC
             """)
-    Page<Product> findByBusinessIdAndIsActive(UUID businessId, Boolean isActive, Pageable pageable);
+  Page<Product> findByBusinessIdAndIsActive(UUID businessId, Boolean isActive, Pageable pageable);
 
   List<Product> findAllByBusinessIdAndIsActive(UUID businessId, Boolean isActive);
 

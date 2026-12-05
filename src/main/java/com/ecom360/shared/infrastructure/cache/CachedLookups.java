@@ -65,6 +65,11 @@ public class CachedLookups {
     return planRepo.findByIsActiveTrueOrderByPriceMonthlyAsc().stream().map(this::mapPlan).toList();
   }
 
+  @CacheEvict(value = "plans", allEntries = true)
+  public void evictPlans() {
+    // eviction marker
+  }
+
   @Cacheable(value = "stores", key = "#businessId + ':' + #userId")
   public List<StoreResponse> storesForUser(UUID businessId, UUID userId) {
     List<Store> all = storeRepo.findByBusinessIdAndIsActive(businessId, true);

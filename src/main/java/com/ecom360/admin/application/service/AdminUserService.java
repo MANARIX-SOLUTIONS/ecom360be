@@ -2,12 +2,16 @@ package com.ecom360.admin.application.service;
 
 import com.ecom360.admin.application.dto.AdminInviteRequest;
 import com.ecom360.admin.application.dto.AdminUserResponse;
+import com.ecom360.audit.application.service.AuditLogService;
+import com.ecom360.identity.application.service.AuthService;
 import com.ecom360.identity.domain.model.User;
 import com.ecom360.identity.domain.repository.UserRepository;
 import com.ecom360.identity.infrastructure.security.UserPrincipal;
+import com.ecom360.shared.domain.exception.AccessDeniedException;
 import com.ecom360.shared.domain.exception.BusinessRuleException;
 import com.ecom360.shared.domain.exception.ResourceAlreadyExistsException;
 import com.ecom360.shared.domain.exception.ResourceNotFoundException;
+import com.ecom360.shared.infrastructure.mail.EmailService;
 import com.ecom360.tenant.domain.model.Business;
 import com.ecom360.tenant.domain.model.BusinessRole;
 import com.ecom360.tenant.domain.model.BusinessUser;
@@ -43,6 +47,9 @@ public class AdminUserService {
   private final SubscriptionRepository subscriptionRepository;
   private final PlanRepository planRepository;
   private final BusinessRoleRepository businessRoleRepository;
+  private final AuthService authService;
+  private final EmailService emailService;
+  private final AuditLogService auditLogService;
 
   public AdminUserService(
       UserRepository userRepository,
@@ -51,7 +58,10 @@ public class AdminUserService {
       PasswordEncoder passwordEncoder,
       SubscriptionRepository subscriptionRepository,
       PlanRepository planRepository,
-      BusinessRoleRepository businessRoleRepository) {
+      BusinessRoleRepository businessRoleRepository,
+      AuthService authService,
+      EmailService emailService,
+      AuditLogService auditLogService) {
     this.userRepository = userRepository;
     this.businessUserRepository = businessUserRepository;
     this.businessRepository = businessRepository;
@@ -59,6 +69,9 @@ public class AdminUserService {
     this.subscriptionRepository = subscriptionRepository;
     this.planRepository = planRepository;
     this.businessRoleRepository = businessRoleRepository;
+    this.authService = authService;
+    this.emailService = emailService;
+    this.auditLogService = auditLogService;
   }
 
   public Page<AdminUserResponse> list(
@@ -81,9 +94,17 @@ public class AdminUserService {
 
     List<UUID> userIds = users.getContent().stream().map(User::getId).toList();
     Map<UUID, String> roleMap = loadPrimaryRole(userIds);
-    Map<UUID, String> businessMap = loadPrimaryBusiness(userIds);
+    Map<UUID, BusinessRef> businessMap = loadPrimaryBusiness(userIds);
 
     return users.map(u -> map(u, roleMap, businessMap));
+  }
+
+  public AdminUserResponse get(UUID id, UserPrincipal p) {
+    requirePlatformAdmin(p);
+    User user =
+        userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id));
+    List<UUID> ids = List.of(id);
+    return map(user, loadPrimaryRole(ids), loadPrimaryBusiness(ids));
   }
 
   private Map<UUID, String> loadPrimaryRole(List<UUID> userIds) {
@@ -96,7 +117,9 @@ public class AdminUserService {
                 (a, b) -> a));
   }
 
-  private Map<UUID, String> loadPrimaryBusiness(List<UUID> userIds) {
+  private record BusinessRef(UUID id, String name) {}
+
+  private Map<UUID, BusinessRef> loadPrimaryBusiness(List<UUID> userIds) {
     return userIds.stream()
         .flatMap(uid -> businessUserRepository.findByUserId(uid).stream().findFirst().stream())
         .collect(
@@ -104,7 +127,7 @@ public class AdminUserService {
                 BusinessUser::getUserId,
                 bu -> {
                   Business b = businessRepository.findById(bu.getBusinessId()).orElse(null);
-                  return b != null ? b.getName() : "-";
+                  return new BusinessRef(bu.getBusinessId(), b != null ? b.getName() : "-");
                 },
                 (a, b) -> a));
   }
@@ -129,14 +152,17 @@ public class AdminUserService {
     };
   }
 
-  private AdminUserResponse map(User u, Map<UUID, String> roleMap, Map<UUID, String> businessMap) {
+  private AdminUserResponse map(
+      User u, Map<UUID, String> roleMap, Map<UUID, BusinessRef> businessMap) {
     String status = u.isActive() ? "active" : "disabled";
+    BusinessRef business = businessMap.get(u.getId());
     return new AdminUserResponse(
         u.getId(),
         u.getFullName(),
         u.getEmail(),
         roleMap.getOrDefault(u.getId(), "-"),
-        businessMap.getOrDefault(u.getId(), "-"),
+        business != null ? business.name() : "-",
+        business != null ? business.id() : null,
         status,
         u.getLastLoginAt(),
         u.getCreatedAt());
@@ -197,6 +223,7 @@ public class AdminUserService {
         user.getEmail(),
         formatRole(bu.getBusinessRole().getCode()),
         business.getName(),
+        business.getId(),
         user.isActive() ? "active" : "disabled",
         user.getLastLoginAt(),
         user.getCreatedAt());
@@ -213,18 +240,54 @@ public class AdminUserService {
   }
 
   public void setStatus(UUID userId, boolean active, UserPrincipal p) {
+    requirePlatformAdmin(p);
     User u =
         userRepository
             .findById(userId)
-            .orElseThrow(
-                () ->
-                    new com.ecom360.shared.domain.exception.ResourceNotFoundException(
-                        "User", userId));
+            .orElseThrow(() -> new ResourceNotFoundException("User", userId));
     if (active) {
       u.activate();
     } else {
       u.deactivate();
     }
     userRepository.save(u);
+    auditLogService.log(
+        null,
+        p.userId(),
+        active ? "USER_REACTIVATED" : "USER_DISABLED",
+        "User",
+        userId,
+        Map.of("email", u.getEmail(), "active", active),
+        null);
+  }
+
+  @Transactional
+  public void sendPasswordReset(UUID userId, UserPrincipal p) {
+    requirePlatformAdmin(p);
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+    if (!user.isActive()) {
+      throw new BusinessRuleException(
+          "Impossible d'envoyer une récupération à un compte désactivé.");
+    }
+    String rawToken = authService.createPasswordResetToken(user.getId());
+    emailService.sendPasswordResetEmail(
+        user.getEmail(), emailService.buildResetPasswordLink(rawToken));
+    auditLogService.log(
+        null,
+        p.userId(),
+        "PASSWORD_RESET_SENT",
+        "User",
+        userId,
+        Map.of("email", user.getEmail()),
+        null);
+  }
+
+  private static void requirePlatformAdmin(UserPrincipal p) {
+    if (p == null || !p.isPlatformAdmin()) {
+      throw new AccessDeniedException("Platform admin only");
+    }
   }
 }

@@ -1,5 +1,6 @@
 package com.ecom360.admin.application.service;
 
+import com.ecom360.admin.application.dto.AdminStoreListItem;
 import com.ecom360.identity.infrastructure.security.UserPrincipal;
 import com.ecom360.shared.domain.exception.AccessDeniedException;
 import com.ecom360.shared.domain.exception.BusinessRuleException;
@@ -10,9 +11,14 @@ import com.ecom360.store.application.dto.StoreResponse;
 import com.ecom360.store.domain.model.Store;
 import com.ecom360.store.domain.repository.StoreRepository;
 import com.ecom360.tenant.application.service.SubscriptionService;
+import com.ecom360.tenant.domain.model.Business;
 import com.ecom360.tenant.domain.repository.BusinessRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +39,29 @@ public class AdminStoreService {
     this.storeRepository = storeRepository;
     this.subscriptionService = subscriptionService;
     this.cachedLookups = cachedLookups;
+  }
+
+  public Page<AdminStoreListItem> listAll(
+      UserPrincipal p, String search, Boolean active, Pageable pageable) {
+    requirePlatformAdmin(p);
+    String q = search == null || search.isBlank() ? null : search.trim();
+    Page<Store> page = storeRepository.searchAll(q, active, pageable);
+    Map<UUID, String> names =
+        businessRepository
+            .findAllById(page.getContent().stream().map(Store::getBusinessId).distinct().toList())
+            .stream()
+            .collect(Collectors.toMap(Business::getId, Business::getName));
+    return page.map(
+        store ->
+            new AdminStoreListItem(
+                store.getId(),
+                store.getBusinessId(),
+                names.getOrDefault(store.getBusinessId(), "—"),
+                store.getName(),
+                store.getAddress(),
+                store.getPhone(),
+                Boolean.TRUE.equals(store.getIsActive()),
+                store.getCreatedAt()));
   }
 
   public List<StoreResponse> list(UUID businessId, UserPrincipal p) {

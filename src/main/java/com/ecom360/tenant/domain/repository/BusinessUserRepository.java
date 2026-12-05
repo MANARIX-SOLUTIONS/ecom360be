@@ -1,6 +1,7 @@
 package com.ecom360.tenant.domain.repository;
 
 import com.ecom360.tenant.domain.model.BusinessUser;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,4 +32,8 @@ public interface BusinessUserRepository extends JpaRepository<BusinessUser, UUID
   Optional<BusinessUser> findByIdWithRole(@Param("id") UUID id);
 
   boolean existsByBusinessIdAndUserId(UUID businessId, UUID userId);
+
+  @Query(
+      "SELECT bu.businessId, COUNT(bu.id) FROM BusinessUser bu WHERE bu.businessId IN :ids GROUP BY bu.businessId")
+  List<Object[]> countUsersByBusinessIds(@Param("ids") Collection<UUID> ids);
 }

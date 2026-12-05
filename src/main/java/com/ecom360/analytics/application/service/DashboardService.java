@@ -101,9 +101,11 @@ public class DashboardService {
     LocalDate today = LocalDate.now(ZoneId.systemDefault());
     EffectivePeriod ep = resolveEffectivePeriod(bId, periodStart, periodEnd, planOpt);
     boolean limitedAnalytics =
-        planOpt.isPresent() && !Boolean.TRUE.equals(planOpt.get().getFeatureReports());
+        subscriptionService.isFeatureDenied(
+            bId, com.ecom360.tenant.domain.model.PlanFeatures.REPORTS);
     boolean showLowStock =
-        planOpt.isEmpty() || Boolean.TRUE.equals(planOpt.get().getFeatureStockAlerts());
+        subscriptionService.isFeatureGranted(
+            bId, com.ecom360.tenant.domain.model.PlanFeatures.STOCK_ALERTS, true);
 
     ZoneId zone = ZoneId.systemDefault();
     Instant todayStart = today.atStartOfDay(zone).toInstant();
@@ -188,7 +190,8 @@ public class DashboardService {
     String businessCreatedAtIso =
         businessRepo.findById(bId).map(Business::getCreatedAt).map(Instant::toString).orElse(null);
 
-    if (planOpt.isPresent() && Boolean.TRUE.equals(planOpt.get().getFeatureAdvancedReports())) {
+    if (subscriptionService.isFeatureGranted(
+        bId, com.ecom360.tenant.domain.model.PlanFeatures.ADVANCED_REPORTS, false)) {
       Map<UUID, Integer> costByProduct = costByProduct(periodProductRows);
       long gm = 0;
       List<DashboardResponse.TopMarginProduct> margins = new ArrayList<>(periodProductRows.size());
@@ -287,9 +290,9 @@ public class DashboardService {
     permissionService.requireAny(
         p, Permission.SALES_READ, Permission.PRODUCTS_READ, Permission.REPORTS_READ);
     UUID bId = p.businessId();
-    Optional<Plan> planOpt = subscriptionService.getPlanForBusiness(bId);
     boolean showLowStock =
-        planOpt.isEmpty() || Boolean.TRUE.equals(planOpt.get().getFeatureStockAlerts());
+        subscriptionService.isFeatureGranted(
+            bId, com.ecom360.tenant.domain.model.PlanFeatures.STOCK_ALERTS, true);
     int safeSize = Math.min(Math.max(size, 1), SLICE_MAX_SIZE);
     int safePage = Math.max(page, 0);
     if (!showLowStock) {
@@ -308,7 +311,8 @@ public class DashboardService {
         .getPlanForBusiness(p.businessId())
         .ifPresent(
             plan -> {
-              if (!Boolean.TRUE.equals(plan.getFeatureGlobalView())) {
+              if (subscriptionService.isFeatureDenied(
+                  p.businessId(), com.ecom360.tenant.domain.model.PlanFeatures.GLOBAL_VIEW)) {
                 throw new AccessDeniedException(
                     "Vue globale réservée aux plans Pro et Business. Passez à un plan supérieur.");
               }
@@ -320,9 +324,9 @@ public class DashboardService {
     Instant pStart = effStart.atStartOfDay(ZoneId.systemDefault()).toInstant();
     Instant pEnd = effEnd.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
 
-    Optional<Plan> planG = subscriptionService.getPlanForBusiness(bId);
     boolean showLowStockGlobal =
-        planG.isEmpty() || Boolean.TRUE.equals(planG.get().getFeatureStockAlerts());
+        subscriptionService.isFeatureGranted(
+            bId, com.ecom360.tenant.domain.model.PlanFeatures.STOCK_ALERTS, true);
 
     List<Store> stores = storeRepo.findByBusinessId(bId);
     Map<UUID, String> storeNames = new HashMap<>();
@@ -558,7 +562,8 @@ public class DashboardService {
     LocalDate today = LocalDate.now(ZoneId.systemDefault());
     LocalDate effStart = periodStart;
     LocalDate effEnd = periodEnd;
-    if (planOpt.isPresent() && !Boolean.TRUE.equals(planOpt.get().getFeatureReports())) {
+    if (subscriptionService.isFeatureDenied(
+        businessId, com.ecom360.tenant.domain.model.PlanFeatures.REPORTS)) {
       effStart = today;
       effEnd = today;
     }

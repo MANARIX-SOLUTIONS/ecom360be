@@ -1,12 +1,17 @@
 package com.ecom360.admin.infrastructure.web;
 
 import com.ecom360.admin.application.dto.AdminAssignPlanRequest;
+import com.ecom360.admin.application.dto.AdminBusinessFeatureResponse;
+import com.ecom360.admin.application.dto.AdminBusinessFeaturesUpdateRequest;
 import com.ecom360.admin.application.dto.AdminBusinessResponse;
 import com.ecom360.admin.application.dto.AdminCreateBusinessRequest;
 import com.ecom360.admin.application.dto.AdminPlanItem;
 import com.ecom360.admin.application.dto.AdminRenewSubscriptionRequest;
 import com.ecom360.admin.application.dto.AdminUpdateBusinessRequest;
+import com.ecom360.admin.application.dto.AdminUpdatePlanRequest;
+import com.ecom360.admin.application.service.AdminBusinessFeatureService;
 import com.ecom360.admin.application.service.AdminBusinessService;
+import com.ecom360.admin.application.service.AdminPlanCatalogService;
 import com.ecom360.identity.infrastructure.security.UserPrincipal;
 import com.ecom360.shared.application.dto.PageResponse;
 import com.ecom360.shared.infrastructure.web.ApiConstants;
@@ -32,12 +37,18 @@ public class AdminBusinessController {
 
   private final AdminBusinessService adminBusinessService;
   private final SubscriptionUsageService subscriptionUsageService;
+  private final AdminPlanCatalogService adminPlanCatalogService;
+  private final AdminBusinessFeatureService adminBusinessFeatureService;
 
   public AdminBusinessController(
       AdminBusinessService adminBusinessService,
-      SubscriptionUsageService subscriptionUsageService) {
+      SubscriptionUsageService subscriptionUsageService,
+      AdminPlanCatalogService adminPlanCatalogService,
+      AdminBusinessFeatureService adminBusinessFeatureService) {
     this.adminBusinessService = adminBusinessService;
     this.subscriptionUsageService = subscriptionUsageService;
+    this.adminPlanCatalogService = adminPlanCatalogService;
+    this.adminBusinessFeatureService = adminBusinessFeatureService;
   }
 
   @GetMapping
@@ -59,6 +70,31 @@ public class AdminBusinessController {
   @Operation(summary = "List available plans (for create business / assign plan)")
   public ResponseEntity<List<AdminPlanItem>> listPlans(@AuthenticationPrincipal UserPrincipal p) {
     return ResponseEntity.ok(adminBusinessService.listPlansForAdmin(p));
+  }
+
+  @PatchMapping("/plans/{planId}")
+  @Operation(summary = "Update plan prices, limits and entitlements (platform admin)")
+  public ResponseEntity<AdminPlanItem> updatePlan(
+      @PathVariable UUID planId,
+      @Valid @RequestBody AdminUpdatePlanRequest req,
+      @AuthenticationPrincipal UserPrincipal p) {
+    return ResponseEntity.ok(adminPlanCatalogService.update(planId, req, p));
+  }
+
+  @GetMapping("/{id}/features")
+  @Operation(summary = "Effective entitlements and overrides for a business")
+  public ResponseEntity<List<AdminBusinessFeatureResponse>> listFeatures(
+      @PathVariable UUID id, @AuthenticationPrincipal UserPrincipal p) {
+    return ResponseEntity.ok(adminBusinessFeatureService.list(id, p));
+  }
+
+  @PutMapping("/{id}/features")
+  @Operation(summary = "Replace per-business feature overrides")
+  public ResponseEntity<List<AdminBusinessFeatureResponse>> replaceFeatures(
+      @PathVariable UUID id,
+      @Valid @RequestBody AdminBusinessFeaturesUpdateRequest req,
+      @AuthenticationPrincipal UserPrincipal p) {
+    return ResponseEntity.ok(adminBusinessFeatureService.replace(id, req.overrides(), p));
   }
 
   @GetMapping("/{id}")

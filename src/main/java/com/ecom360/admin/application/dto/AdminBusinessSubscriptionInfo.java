@@ -12,4 +12,6 @@ public record AdminBusinessSubscriptionInfo(
     LocalDate currentPeriodEnd,
     long daysRemaining,
     boolean cancelAtPeriodEnd,
-    boolean trialing) {}
+    boolean trialing,
+    int amount,
+    String currency) {}
