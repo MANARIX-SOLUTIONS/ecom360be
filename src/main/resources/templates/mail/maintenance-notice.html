@@ -24,10 +24,7 @@
         th:replace="~{mail/fragments :: muted (${windowText})}"
       ></th:block>
       <th:block
-        th:replace="~{mail/fragments :: linkLead ('État du service : ', ${statusLink}, 'Suivre en direct')}"
-      ></th:block>
-      <th:block
-        th:replace="~{mail/fragments :: para ('Merci pour votre compréhension.')}"
+        th:replace="~{mail/fragments :: linkLead ('', ${statusLink}, 'Suivre l’état du service')}"
       ></th:block>
       <th:block th:replace="~{mail/fragments :: signature}"></th:block>
     </th:block>

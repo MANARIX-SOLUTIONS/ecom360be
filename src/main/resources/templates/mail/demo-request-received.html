@@ -7,7 +7,7 @@
   <body>
     <th:block th:fragment="mailBody">
       <th:block
-        th:replace="~{mail/fragments :: h1Title ('Demande bien reçue')}"
+        th:replace="~{mail/fragments :: h1Title ('Demande enregistrée')}"
       ></th:block>
       <th:block
         th:replace="~{mail/fragments :: para (${greetingLine})}"

@@ -7,7 +7,7 @@
   <body>
     <th:block th:fragment="mailBody">
       <th:block
-        th:replace="~{mail/fragments :: h1Title ('Vous êtes invité(e)')}"
+        th:replace="~{mail/fragments :: h1Title (${heading})}"
       ></th:block>
       <th:block
         th:replace="~{mail/fragments :: para (${greetingLine})}"
@@ -16,10 +16,10 @@
         th:replace="~{mail/fragments :: para (${inviteLine})}"
       ></th:block>
       <th:block
-        th:replace="~{mail/fragments :: ctaButton (${setPasswordLink}, 'Activer mon compte et choisir un mot de passe')}"
+        th:replace="~{mail/fragments :: ctaButton (${setPasswordLink}, 'Accepter l’invitation')}"
       ></th:block>
       <th:block
-        th:replace="~{mail/fragments :: muted ('Ce lien expire sous 24 h. Après connexion, vos espaces disponibles reflètent les habilitations définies par votre administrateur.')}"
+        th:replace="~{mail/fragments :: muted ('Ce lien expire dans 24 heures. Après activation, vous verrez uniquement les espaces qui vous ont été attribués.')}"
       ></th:block>
       <th:block th:replace="~{mail/fragments :: signature}"></th:block>
     </th:block>

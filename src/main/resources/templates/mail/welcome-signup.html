@@ -7,7 +7,7 @@
   <body>
     <th:block th:fragment="mailBody">
       <th:block
-        th:replace="~{mail/fragments :: h1Title ('Bienvenue')}"
+        th:replace="~{mail/fragments :: h1Title ('Votre espace est prêt')}"
       ></th:block>
       <th:block
         th:replace="~{mail/fragments :: para (${greetingLine})}"
@@ -18,9 +18,17 @@
       <th:block
         th:replace="~{mail/fragments :: para (${trialOrActiveLine})}"
       ></th:block>
-      <th:block
-        th:replace="~{mail/fragments :: muted ('Pour bien démarrer :')}"
-      ></th:block>
+      <p
+        style="
+          margin: 0 0 8px;
+          font-size: 15px;
+          line-height: 1.5;
+          font-weight: 600;
+          color: #0f172a;
+        "
+      >
+        Pour commencer
+      </p>
       <table
         role="presentation"
         cellpadding="0"
@@ -40,10 +48,10 @@
         </tr>
       </table>
       <th:block
-        th:replace="~{mail/fragments :: linkLead ('Abonnement : ', ${subscriptionUrl}, 'Paramètres d’abonnement')}"
+        th:replace="~{mail/fragments :: linkLead ('', ${subscriptionUrl}, 'Gérer l’abonnement')}"
       ></th:block>
       <th:block
-        th:replace="~{mail/fragments :: ctaButton (${dashboardUrl}, 'Ouvrir le tableau de bord')}"
+        th:replace="~{mail/fragments :: ctaButton (${dashboardUrl}, 'Accéder au tableau de bord')}"
       ></th:block>
       <th:block th:replace="~{mail/fragments :: signature}"></th:block>
     </th:block>

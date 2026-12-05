@@ -7,20 +7,40 @@
   <body>
     <th:block th:fragment="mailBody">
       <th:block
-        th:replace="~{mail/fragments :: h1Title ('Suite à votre demande')}"
+        th:replace="~{mail/fragments :: h1Title ('Pas de démo pour le moment')}"
       ></th:block>
       <th:block
         th:replace="~{mail/fragments :: para (${greetingLine})}"
       ></th:block>
       <th:block
-        th:replace="~{mail/fragments :: para ('Nous ne pouvons malheureusement pas donner suite à votre demande de démo dans l’immédiat.')}"
+        th:replace="~{mail/fragments :: para ('Nous ne pouvons pas ouvrir de démo à ce stade.')}"
       ></th:block>
-      <th:block
+      <table
         th:if="${hasReason}"
-        th:replace="~{mail/fragments :: para (${reasonLine})}"
-      ></th:block>
+        role="presentation"
+        cellpadding="0"
+        cellspacing="0"
+        width="100%"
+        style="
+          margin: 0 0 16px;
+          background: #f8fafc;
+          border-left: 3px solid #0d9488;
+        "
+      >
+        <tr>
+          <td
+            style="
+              padding: 12px 16px;
+              font-size: 15px;
+              line-height: 1.55;
+              color: #334155;
+            "
+            th:text="${reasonLine}"
+          ></td>
+        </tr>
+      </table>
       <th:block
-        th:replace="~{mail/fragments :: para ('Notre équipe reste à votre disposition pour vous orienter vers la meilleure option de démarrage selon vos besoins.')}"
+        th:replace="~{mail/fragments :: para ('Si votre situation change, réécrivez-nous. Nous vous indiquerons la formule adaptée.')}"
       ></th:block>
       <th:block th:replace="~{mail/fragments :: signature}"></th:block>
     </th:block>

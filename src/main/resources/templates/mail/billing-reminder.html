@@ -7,6 +7,9 @@
   <body>
     <th:block th:fragment="mailBody">
       <th:block
+        th:replace="~{mail/fragments :: h1Title (${heading})}"
+      ></th:block>
+      <th:block
         th:replace="~{mail/fragments :: para (${greetingLine})}"
       ></th:block>
       <div
@@ -18,6 +21,10 @@
         "
         th:utext="${bodyHtml}"
       ></div>
+      <th:block
+        th:if="${hasAction}"
+        th:replace="~{mail/fragments :: ctaButton (${actionUrl}, ${ctaLabel})}"
+      ></th:block>
       <th:block th:replace="~{mail/fragments :: signature}"></th:block>
     </th:block>
   </body>
