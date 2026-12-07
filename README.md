@@ -49,18 +49,22 @@ jwt:
 ./gradlew bootRun
 ```
 
-Or with custom DB config:
+Or with an explicit JDBC URL. `DB_HOST`, `DB_PORT`, and `DB_NAME` are not read by the API:
 
 ```bash
-DB_HOST=localhost DB_PORT=5432 DB_NAME=ecom360 DB_USERNAME=postgres DB_PASSWORD=postgres ./gradlew bootRun
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/ecom360 \
+  DB_USERNAME=postgres DB_PASSWORD=postgres \
+  ./gradlew bootRun
 ```
+
+See [Local runtime configuration](docs/local-runtime-configuration.md).
 
 ### 4. Format & Quality
 
 ```bash
 ./gradlew spotlessApply   # format code
 ./gradlew spotlessCheck   # check formatting
-./gradlew qualityGate     # format + compile + test + coverage
+./gradlew qualityGate     # format + compile + test + coverage (50% rule fails with the current single test)
 ```
 
 ### 5. API Documentation
@@ -94,6 +98,12 @@ src/main/java/com/ecom360/
 ├── security/         # JWT, auth config
 └── service/          # Business logic
 ```
+
+## Engineering docs
+
+| Guide | Topic |
+| --- | --- |
+| [docs/local-runtime-configuration.md](docs/local-runtime-configuration.md) | Which settings the process reads, and the Compose / Flyway / profile pitfalls |
 
 ## Multi-Tenancy
 
