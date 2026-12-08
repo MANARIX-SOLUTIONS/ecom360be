@@ -278,7 +278,9 @@ public class AuthService {
   }
 
   private void assertBusinessNotSuspended(UUID businessId) {
-    boolean suspended = businessRepository.findById(businessId).map(Business::isSuspended).orElse(false);
+    // Fail closed when the business row is missing (matches
+    // BusinessSuspendedFilter).
+    boolean suspended = businessRepository.findById(businessId).map(Business::isSuspended).orElse(true);
     if (suspended) {
       throw new BusinessRuleException(Business.SUSPENDED_ACCESS_MESSAGE);
     }
