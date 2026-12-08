@@ -318,10 +318,6 @@ public class SubscriptionService {
 
     sub.setCancelAtPeriodEnd(false);
     subscriptionRepository.save(sub);
-    Plan plan =
-        planRepository
-            .findById(sub.getPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan", sub.getPlanId()));
     return toSubscriptionResponse(sub);
   }
 
