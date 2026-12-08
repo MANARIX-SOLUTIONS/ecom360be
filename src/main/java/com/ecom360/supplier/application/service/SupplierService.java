@@ -127,14 +127,15 @@ public class SupplierService {
     return paymentRepo
         .findBySupplierIdOrderByCreatedAtDesc(supplierId, pg)
         .map(
-            pay -> new SupplierPaymentResponse(
-                pay.getId(),
-                pay.getSupplierId(),
-                pay.getUserId(),
-                pay.getAmount(),
-                pay.getPaymentMethod(),
-                pay.getNote(),
-                pay.getCreatedAt()));
+            pay ->
+                new SupplierPaymentResponse(
+                    pay.getId(),
+                    pay.getSupplierId(),
+                    pay.getUserId(),
+                    pay.getAmount(),
+                    pay.getPaymentMethod(),
+                    pay.getNote(),
+                    pay.getCreatedAt()));
   }
 
   private Supplier find(UUID id, UserPrincipal p) {
@@ -144,8 +145,7 @@ public class SupplierService {
   }
 
   private void requireBiz(UserPrincipal p) {
-    if (!p.hasBusinessAccess())
-      throw new AccessDeniedException("Business context required");
+    if (!p.hasBusinessAccess()) throw new AccessDeniedException("Business context required");
   }
 
   private SupplierResponse map(Supplier s) {

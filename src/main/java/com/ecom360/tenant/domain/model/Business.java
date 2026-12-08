@@ -61,6 +61,13 @@ public class Business extends AggregateRoot {
     this.status = "active";
   }
 
+  public static final String SUSPENDED_ACCESS_MESSAGE =
+      "Cette entreprise est suspendue. Contactez le support.";
+
+  public boolean isSuspended() {
+    return "suspended".equals(status);
+  }
+
   public boolean isTrial() {
     return "trial".equals(status);
   }

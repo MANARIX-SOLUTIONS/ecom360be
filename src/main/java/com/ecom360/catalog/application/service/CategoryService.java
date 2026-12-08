@@ -76,7 +76,8 @@ public class CategoryService {
     requireBiz(p);
     permissionService.require(p, Permission.CATEGORIES_DELETE);
     Category c = find(id, p);
-    long productCount = productRepo.countByBusinessIdAndCategoryIdAndIsActive(p.businessId(), id, true);
+    long productCount =
+        productRepo.countByBusinessIdAndCategoryIdAndIsActive(p.businessId(), id, true);
     if (productCount > 0) {
       throw new BusinessRuleException(
           "Impossible de supprimer cette catégorie : " + productCount + " produit(s) l'utilisent.");
@@ -92,8 +93,7 @@ public class CategoryService {
   }
 
   private void requireBiz(UserPrincipal p) {
-    if (!p.hasBusinessAccess())
-      throw new AccessDeniedException("Business context required");
+    if (!p.hasBusinessAccess()) throw new AccessDeniedException("Business context required");
   }
 
   private CategoryResponse map(Category c) {

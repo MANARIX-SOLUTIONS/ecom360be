@@ -73,10 +73,11 @@ public class ProductService {
         && categoryRepo.findByBusinessIdOrderBySortOrderAsc(p.businessId()).stream()
             .noneMatch(c -> c.getId().equals(r.categoryId())))
       throw new ResourceNotFoundException("Category", r.categoryId());
-    Store store = storeRepository
-        .findById(r.storeId())
-        .filter(s -> s.belongsTo(p.businessId()))
-        .orElseThrow(() -> new ResourceNotFoundException("Store", r.storeId()));
+    Store store =
+        storeRepository
+            .findById(r.storeId())
+            .filter(s -> s.belongsTo(p.businessId()))
+            .orElseThrow(() -> new ResourceNotFoundException("Store", r.storeId()));
     Product prod = new Product();
     prod.setBusinessId(p.businessId());
     prod.setStoreId(store.getId());
@@ -103,19 +104,22 @@ public class ProductService {
     permissionService.require(p, Permission.PRODUCTS_READ);
     Page<Product> page;
     if (storeId != null) {
-      Store store = storeRepository
-          .findById(storeId)
-          .filter(s -> s.belongsTo(p.businessId()))
-          .orElseThrow(() -> new ResourceNotFoundException("Store", storeId));
-      page = (search != null && !search.isBlank())
-          ? productRepo.searchByBusinessIdAndStoreId(
-              p.businessId(), store.getId(), search.trim(), pg)
-          : productRepo.findByBusinessIdAndStoreIdAndIsActive(
-              p.businessId(), store.getId(), true, pg);
+      Store store =
+          storeRepository
+              .findById(storeId)
+              .filter(s -> s.belongsTo(p.businessId()))
+              .orElseThrow(() -> new ResourceNotFoundException("Store", storeId));
+      page =
+          (search != null && !search.isBlank())
+              ? productRepo.searchByBusinessIdAndStoreId(
+                  p.businessId(), store.getId(), search.trim(), pg)
+              : productRepo.findByBusinessIdAndStoreIdAndIsActive(
+                  p.businessId(), store.getId(), true, pg);
     } else {
-      page = (search != null && !search.isBlank())
-          ? productRepo.searchByBusinessId(p.businessId(), search.trim(), pg)
-          : productRepo.findByBusinessIdAndIsActive(p.businessId(), true, pg);
+      page =
+          (search != null && !search.isBlank())
+              ? productRepo.searchByBusinessId(p.businessId(), search.trim(), pg)
+              : productRepo.findByBusinessIdAndIsActive(p.businessId(), true, pg);
     }
     return page.map(this::map);
   }
@@ -135,16 +139,16 @@ public class ProductService {
             .noneMatch(c -> c.getId().equals(r.categoryId())))
       throw new ResourceNotFoundException("Category", r.categoryId());
     if (r.storeId() != null && !r.storeId().equals(prod.getStoreId())) {
-      Store store = storeRepository
-          .findById(r.storeId())
-          .filter(s -> s.belongsTo(p.businessId()))
-          .orElseThrow(() -> new ResourceNotFoundException("Store", r.storeId()));
+      Store store =
+          storeRepository
+              .findById(r.storeId())
+              .filter(s -> s.belongsTo(p.businessId()))
+              .orElseThrow(() -> new ResourceNotFoundException("Store", r.storeId()));
       prod.setStoreId(store.getId());
     }
     String previousImageUrl = prod.getImageUrl();
     applyFields(prod, r);
-    if (previousImageUrl != null
-        && (r.imageUrl() == null || r.imageUrl().isBlank())) {
+    if (previousImageUrl != null && (r.imageUrl() == null || r.imageUrl().isBlank())) {
       productImageStorageService.deleteManagedImageIfPresent(p.businessId(), previousImageUrl);
     }
     Product saved = productRepo.save(prod);
@@ -191,8 +195,7 @@ public class ProductService {
   }
 
   private void requireBiz(UserPrincipal p) {
-    if (!p.hasBusinessAccess())
-      throw new AccessDeniedException("Business context required");
+    if (!p.hasBusinessAccess()) throw new AccessDeniedException("Business context required");
   }
 
   private void applyFields(Product prod, ProductRequest r) {

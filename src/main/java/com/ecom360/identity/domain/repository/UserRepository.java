@@ -12,6 +12,14 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
+
+  @Query(
+      value =
+          """
+        SELECT u.* FROM users u
+        WHERE u.email = :email AND u.business_id = (SELECT b.id FROM business b WHERE b.status = 'active')
+        """,
+      nativeQuery = true)
   Optional<User> findByEmail(String email);
 
   boolean existsByEmail(String email);
