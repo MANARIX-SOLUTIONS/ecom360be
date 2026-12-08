@@ -1,7 +1,7 @@
 package com.ecom360.admin.application.service;
 
-import com.ecom360.admin.application.dto.AdminBusinessSubscriptionInfo;
 import com.ecom360.admin.application.dto.AdminBusinessResponse;
+import com.ecom360.admin.application.dto.AdminBusinessSubscriptionInfo;
 import com.ecom360.admin.application.dto.AdminCreateBusinessRequest;
 import com.ecom360.admin.application.dto.AdminPlanItem;
 import com.ecom360.admin.application.dto.AdminRenewSubscriptionRequest;
@@ -214,9 +214,7 @@ public class AdminBusinessService {
 
     String planSlug;
     String billingCycleRaw;
-    if (req != null
-        && req.planSlug() != null
-        && !req.planSlug().isBlank()) {
+    if (req != null && req.planSlug() != null && !req.planSlug().isBlank()) {
       planSlug = req.planSlug().trim();
       billingCycleRaw =
           req.billingCycle() != null && !req.billingCycle().isBlank()
@@ -259,7 +257,9 @@ public class AdminBusinessService {
     }
 
     String cycle =
-        "yearly".equalsIgnoreCase(billingCycleRaw != null ? billingCycleRaw : "") ? "yearly" : "monthly";
+        "yearly".equalsIgnoreCase(billingCycleRaw != null ? billingCycleRaw : "")
+            ? "yearly"
+            : "monthly";
     LocalDate today = LocalDate.now();
     LocalDate anchor;
     if (latest == null) {

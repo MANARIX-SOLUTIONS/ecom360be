@@ -27,6 +27,8 @@ public class SecurityConfig {
 
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
   private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+  private final com.ecom360.tenant.infrastructure.security.BusinessSuspendedFilter
+      businessSuspendedFilter;
   private final com.ecom360.tenant.infrastructure.security.SubscriptionRequiredFilter
       subscriptionRequiredFilter;
   private final CorsProperties corsProperties;
@@ -34,11 +36,13 @@ public class SecurityConfig {
   public SecurityConfig(
       JwtAuthenticationFilter jwtAuthenticationFilter,
       JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
+      com.ecom360.tenant.infrastructure.security.BusinessSuspendedFilter businessSuspendedFilter,
       com.ecom360.tenant.infrastructure.security.SubscriptionRequiredFilter
           subscriptionRequiredFilter,
       CorsProperties corsProperties) {
     this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
+    this.businessSuspendedFilter = businessSuspendedFilter;
     this.subscriptionRequiredFilter = subscriptionRequiredFilter;
     this.corsProperties = corsProperties;
   }
@@ -76,7 +80,10 @@ public class SecurityConfig {
                     .anyRequest()
                     .authenticated())
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-        .addFilterAfter(subscriptionRequiredFilter, JwtAuthenticationFilter.class);
+        .addFilterAfter(businessSuspendedFilter, JwtAuthenticationFilter.class)
+        .addFilterAfter(
+            subscriptionRequiredFilter,
+            com.ecom360.tenant.infrastructure.security.BusinessSuspendedFilter.class);
     return http.build();
   }
 

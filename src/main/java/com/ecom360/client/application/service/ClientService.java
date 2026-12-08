@@ -139,15 +139,16 @@ public class ClientService {
     return paymentRepo
         .findByClientIdOrderByCreatedAtDesc(clientId, pg)
         .map(
-            pay -> new ClientPaymentResponse(
-                pay.getId(),
-                pay.getClientId(),
-                pay.getStoreId(),
-                pay.getUserId(),
-                pay.getAmount(),
-                pay.getPaymentMethod(),
-                pay.getNote(),
-                pay.getCreatedAt()));
+            pay ->
+                new ClientPaymentResponse(
+                    pay.getId(),
+                    pay.getClientId(),
+                    pay.getStoreId(),
+                    pay.getUserId(),
+                    pay.getAmount(),
+                    pay.getPaymentMethod(),
+                    pay.getNote(),
+                    pay.getCreatedAt()));
   }
 
   private Client find(UUID id, UserPrincipal p) {
@@ -157,8 +158,7 @@ public class ClientService {
   }
 
   private void requireBiz(UserPrincipal p) {
-    if (!p.hasBusinessAccess())
-      throw new AccessDeniedException("Business context required");
+    if (!p.hasBusinessAccess()) throw new AccessDeniedException("Business context required");
   }
 
   private ClientResponse map(Client c) {
