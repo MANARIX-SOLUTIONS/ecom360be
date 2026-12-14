@@ -102,6 +102,10 @@ All data is scoped by `business_id`. Users belong to one or more businesses via 
 - `gestionnaire` - Manager
 - `caissier` - Cashier
 
+## Guides
+
+- [Business suspension](docs/business-suspension.md) — admin suspend/reactivate, and how login, refresh, and authenticated calls behave when `business.status` is `suspended`
+
 ## License
 
 Proprietary - 360 PME Commerce
