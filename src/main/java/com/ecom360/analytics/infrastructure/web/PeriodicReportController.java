@@ -28,14 +28,17 @@ public class PeriodicReportController {
   }
 
   @GetMapping("/activity")
-  @Operation(summary = "Rapport d'activité trimestriel ou annuel", description = "Synthèse présentable : KPIs contre la période comparable, série mensuelle,"
-      + " paiements, dépenses par catégorie, top produits et marge si le plan le permet.")
+  @Operation(summary = "Rapport d'activité trimestriel, annuel ou mensuel", description = "Synthèse présentable : KPIs contre la période comparable, série mensuelle,"
+      + " et, pour granularity=month, le détail jour par jour d'un mois de l'année."
+      + " Paiements, dépenses par catégorie, top produits et marge si le plan le permet.")
   public ResponseEntity<PeriodicReportResponse> activity(
       @RequestParam String granularity,
       @RequestParam int year,
       @RequestParam(required = false) Integer quarter,
+      @RequestParam(required = false) Integer month,
       @RequestParam(required = false) UUID storeId,
       @AuthenticationPrincipal UserPrincipal principal) {
-    return ResponseEntity.ok(service.activity(principal, granularity, year, quarter, storeId));
+    return ResponseEntity.ok(
+        service.activity(principal, granularity, year, quarter, month, storeId));
   }
 }

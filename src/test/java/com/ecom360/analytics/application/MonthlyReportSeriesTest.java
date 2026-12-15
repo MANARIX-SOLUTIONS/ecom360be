@@ -12,13 +12,12 @@ class MonthlyReportSeriesTest {
 
   @Test
   void missingMonthIsZeroAndProfitIsRevenueMinusExpenses() {
-    List<MonthlyReportSeries.MonthPoint> months =
-        MonthlyReportSeries.months(
-            LocalDate.of(2026, 10, 1),
-            LocalDate.of(2026, 12, 31),
-            Map.of(LocalDate.of(2026, 10, 3), 100L, LocalDate.of(2026, 12, 1), 40L),
-            Map.of(LocalDate.of(2026, 10, 20), 30L),
-            Map.of(LocalDate.of(2026, 10, 3), 2L, LocalDate.of(2026, 10, 4), 1L));
+    List<MonthlyReportSeries.MonthPoint> months = MonthlyReportSeries.months(
+        LocalDate.of(2026, 10, 1),
+        LocalDate.of(2026, 12, 31),
+        Map.of(LocalDate.of(2026, 10, 3), 100L, LocalDate.of(2026, 12, 1), 40L),
+        Map.of(LocalDate.of(2026, 10, 20), 30L),
+        Map.of(LocalDate.of(2026, 10, 3), 2L, LocalDate.of(2026, 10, 4), 1L));
 
     assertThat(months).hasSize(3);
     assertThat(months.get(0).month()).isEqualTo("2026-10");
@@ -37,13 +36,12 @@ class MonthlyReportSeriesTest {
 
   @Test
   void daysOutsideTheCivilPeriodAreIgnored() {
-    List<MonthlyReportSeries.MonthPoint> months =
-        MonthlyReportSeries.months(
-            LocalDate.of(2025, 1, 1),
-            LocalDate.of(2025, 1, 31),
-            Map.of(LocalDate.of(2024, 12, 31), 999L, LocalDate.of(2025, 1, 2), 10L),
-            Map.of(),
-            Map.of());
+    List<MonthlyReportSeries.MonthPoint> months = MonthlyReportSeries.months(
+        LocalDate.of(2025, 1, 1),
+        LocalDate.of(2025, 1, 31),
+        Map.of(LocalDate.of(2024, 12, 31), 999L, LocalDate.of(2025, 1, 2), 10L),
+        Map.of(),
+        Map.of());
 
     assertThat(months).hasSize(1);
     assertThat(months.get(0).revenue()).isEqualTo(10);
@@ -51,16 +49,15 @@ class MonthlyReportSeriesTest {
 
   @Test
   void yearRollupBuildsFourQuarters() {
-    List<MonthlyReportSeries.MonthPoint> months =
-        MonthlyReportSeries.months(
-            LocalDate.of(2025, 1, 1),
-            LocalDate.of(2025, 12, 31),
-            Map.of(
-                LocalDate.of(2025, 1, 10), 10L,
-                LocalDate.of(2025, 2, 10), 20L,
-                LocalDate.of(2025, 4, 10), 5L),
-            Map.of(LocalDate.of(2025, 1, 11), 3L),
-            Map.of(LocalDate.of(2025, 2, 10), 4L));
+    List<MonthlyReportSeries.MonthPoint> months = MonthlyReportSeries.months(
+        LocalDate.of(2025, 1, 1),
+        LocalDate.of(2025, 12, 31),
+        Map.of(
+            LocalDate.of(2025, 1, 10), 10L,
+            LocalDate.of(2025, 2, 10), 20L,
+            LocalDate.of(2025, 4, 10), 5L),
+        Map.of(LocalDate.of(2025, 1, 11), 3L),
+        Map.of(LocalDate.of(2025, 2, 10), 4L));
 
     List<MonthlyReportSeries.QuarterPoint> quarters = MonthlyReportSeries.quarters(months);
 
@@ -90,5 +87,25 @@ class MonthlyReportSeriesTest {
     assertThat(ReportFigures.percentChange(0d, 0d)).isNull();
     assertThat(ReportFigures.averageBasket(200, 4)).isEqualTo(50.0);
     assertThat(ReportFigures.averageBasket(0, 0)).isEqualTo(0);
+  }
+
+  @Test
+  void emptyDaysOfAMonthStayZero() {
+    List<MonthlyReportSeries.DayPoint> days = MonthlyReportSeries.days(
+        LocalDate.of(2026, 3, 1),
+        LocalDate.of(2026, 3, 3),
+        Map.of(LocalDate.of(2026, 3, 2), 80L),
+        Map.of(LocalDate.of(2026, 3, 2), 20L),
+        Map.of(LocalDate.of(2026, 3, 2), 1L));
+
+    assertThat(days).hasSize(3);
+    assertThat(days.get(0).date()).isEqualTo("2026-03-01");
+    assertThat(days.get(0).revenue()).isZero();
+    assertThat(days.get(0).profit()).isZero();
+    assertThat(days.get(1).revenue()).isEqualTo(80);
+    assertThat(days.get(1).expenses()).isEqualTo(20);
+    assertThat(days.get(1).profit()).isEqualTo(60);
+    assertThat(days.get(1).salesCount()).isEqualTo(1);
+    assertThat(days.get(2).revenue()).isZero();
   }
 }
