@@ -13,6 +13,8 @@ public final class MonthlyReportSeries {
   public record MonthPoint(
       String month, long revenue, long expenses, long profit, long salesCount) {}
 
+  public record DayPoint(String date, long revenue, long expenses, long profit, long salesCount) {}
+
   public record QuarterPoint(
       int quarter, String label, long revenue, long expenses, long profit, long salesCount) {}
 
@@ -46,6 +48,33 @@ public final class MonthlyReportSeries {
               entry.getKey().toString(), totals[0], totals[1], totals[0] - totals[1], totals[2]));
     }
     return points;
+  }
+
+  /**
+   * Un point par jour civil de {@code nominalStart} à {@code nominalEnd}. Les jours vides sont à 0.
+   */
+  public static List<DayPoint> days(
+      LocalDate nominalStart,
+      LocalDate nominalEnd,
+      Map<LocalDate, Long> revenueByDay,
+      Map<LocalDate, Long> expensesByDay,
+      Map<LocalDate, Long> salesCountByDay) {
+    List<DayPoint> points = new ArrayList<>();
+    for (LocalDate day = nominalStart; !day.isAfter(nominalEnd); day = day.plusDays(1)) {
+      long revenue = amount(revenueByDay, day);
+      long expenses = amount(expensesByDay, day);
+      long salesCount = amount(salesCountByDay, day);
+      points.add(new DayPoint(day.toString(), revenue, expenses, revenue - expenses, salesCount));
+    }
+    return points;
+  }
+
+  private static long amount(Map<LocalDate, Long> days, LocalDate day) {
+    if (days == null) {
+      return 0L;
+    }
+    Long value = days.get(day);
+    return value == null ? 0L : value;
   }
 
   /** Quatre trimestres T1–T4 dérivés des mois {@code yyyy-MM}. Les mois absents comptent pour 0. */

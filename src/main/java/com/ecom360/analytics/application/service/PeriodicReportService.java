@@ -8,6 +8,7 @@ import com.ecom360.analytics.application.dto.PeriodicReportResponse;
 import com.ecom360.analytics.application.dto.PeriodicReportResponse.BasketDelta;
 import com.ecom360.analytics.application.dto.PeriodicReportResponse.CategoryShare;
 import com.ecom360.analytics.application.dto.PeriodicReportResponse.Comparison;
+import com.ecom360.analytics.application.dto.PeriodicReportResponse.DayPoint;
 import com.ecom360.analytics.application.dto.PeriodicReportResponse.Kpis;
 import com.ecom360.analytics.application.dto.PeriodicReportResponse.MoneyDelta;
 import com.ecom360.analytics.application.dto.PeriodicReportResponse.MonthPoint;
@@ -99,7 +100,12 @@ public class PeriodicReportService {
   }
 
   public PeriodicReportResponse activity(
-      UserPrincipal principal, String granularity, int year, Integer quarter, UUID storeId) {
+      UserPrincipal principal,
+      String granularity,
+      int year,
+      Integer quarter,
+      Integer month,
+      UUID storeId) {
     if (principal == null || principal.businessId() == null) {
       throw new AccessDeniedException("Business context required");
     }
@@ -109,8 +115,8 @@ public class PeriodicReportService {
     subscriptionService.requireFeatureAdvancedReports(businessId);
 
     LocalDate today = LocalDate.now(ZONE);
-    PeriodicReportWindow.Resolved window = PeriodicReportWindow.resolve(granularity, year, quarter, today,
-        retentionFloor(businessId));
+    PeriodicReportWindow.Resolved window = PeriodicReportWindow.resolve(
+        granularity, year, quarter, month, today, retentionFloor(businessId));
     boolean showMargin = showGrossMargin(businessId);
     Scope scope = resolveScope(principal, storeId);
 
@@ -139,6 +145,15 @@ public class PeriodicReportService {
     List<QuarterPoint> quarters = window.granularity() == Granularity.YEAR
         ? mapQuarters(MonthlyReportSeries.quarters(toSeriesMonths(months)))
         : List.of();
+    List<DayPoint> days = window.granularity() == Granularity.MONTH
+        ? mapDays(
+            MonthlyReportSeries.days(
+                window.nominalStart(),
+                window.nominalEnd(),
+                current.figures().revenueByDay,
+                current.figures().expenseByDay,
+                current.figures().countByDay))
+        : List.of();
 
     return new PeriodicReportResponse(
         window.granularity().name().toLowerCase(java.util.Locale.ROOT),
@@ -158,6 +173,7 @@ public class PeriodicReportService {
         kpis,
         comparison(kpis, previousKpis),
         months,
+        days,
         quarters,
         payments(current.figures()),
         categories(businessId, current.figures()),
@@ -544,6 +560,18 @@ public class PeriodicReportService {
         .map(
             point -> new MonthPoint(
                 point.month(),
+                point.revenue(),
+                point.expenses(),
+                point.profit(),
+                point.salesCount()))
+        .toList();
+  }
+
+  private static List<DayPoint> mapDays(List<MonthlyReportSeries.DayPoint> points) {
+    return points.stream()
+        .map(
+            point -> new DayPoint(
+                point.date(),
                 point.revenue(),
                 point.expenses(),
                 point.profit(),

@@ -16,7 +16,8 @@ public final class PeriodicReportWindow {
 
   public enum Granularity {
     QUARTER,
-    YEAR
+    YEAR,
+    MONTH
   }
 
   public enum ComparisonMode {
@@ -28,6 +29,7 @@ public final class PeriodicReportWindow {
       Granularity granularity,
       int year,
       Integer quarter,
+      Integer month,
       String label,
       LocalDate nominalStart,
       LocalDate nominalEnd,
@@ -39,6 +41,21 @@ public final class PeriodicReportWindow {
       LocalDate comparisonEnd,
       boolean retentionClamped) {}
 
+  private static final String[] MONTH_LABELS = {
+    "Janvier",
+    "Février",
+    "Mars",
+    "Avril",
+    "Mai",
+    "Juin",
+    "Juillet",
+    "Août",
+    "Septembre",
+    "Octobre",
+    "Novembre",
+    "Décembre"
+  };
+
   private PeriodicReportWindow() {}
 
   /**
@@ -47,6 +64,21 @@ public final class PeriodicReportWindow {
    */
   public static Resolved resolve(
       String granularityRaw, int year, Integer quarter, LocalDate today, LocalDate retentionFloor) {
+    return resolve(granularityRaw, year, quarter, null, today, retentionFloor);
+  }
+
+  /**
+   * @param month mois civil 1–12, obligatoire si {@code granularity} vaut {@code month}
+   * @param retentionFloor première date encore conservée, ou {@code null} si le plan ne tronque pas
+   *     l'historique
+   */
+  public static Resolved resolve(
+      String granularityRaw,
+      int year,
+      Integer quarter,
+      Integer month,
+      LocalDate today,
+      LocalDate retentionFloor) {
     if (today == null) {
       throw new IllegalArgumentException("today is required");
     }
@@ -56,6 +88,7 @@ public final class PeriodicReportWindow {
     }
 
     Integer quarterValue = null;
+    Integer monthValue = null;
     LocalDate nominalStart;
     LocalDate nominalEnd;
     String label;
@@ -68,6 +101,14 @@ public final class PeriodicReportWindow {
       nominalStart = bounds[0];
       nominalEnd = bounds[1];
       label = "T" + quarter + " " + year;
+    } else if (granularity == Granularity.MONTH) {
+      if (month == null || month < 1 || month > 12) {
+        throw new BusinessRuleException("Le mois doit être compris entre 1 et 12.");
+      }
+      monthValue = month;
+      nominalStart = LocalDate.of(year, month, 1);
+      nominalEnd = nominalStart.plusMonths(1).minusDays(1);
+      label = MONTH_LABELS[month - 1] + " " + year;
     } else {
       nominalStart = LocalDate.of(year, 1, 1);
       nominalEnd = LocalDate.of(year, 12, 31);
@@ -82,7 +123,7 @@ public final class PeriodicReportWindow {
     LocalDate periodEnd = inProgress ? today : nominalEnd;
     ComparisonMode mode = inProgress ? ComparisonMode.SAME_ELAPSED : ComparisonMode.FULL;
 
-    LocalDate[] previous = previousNominal(granularity, year, quarterValue);
+    LocalDate[] previous = previousNominal(granularity, year, quarterValue, monthValue);
     LocalDate comparisonStart = previous[0];
     LocalDate comparisonEnd = previous[1];
     if (mode == ComparisonMode.SAME_ELAPSED) {
@@ -116,6 +157,7 @@ public final class PeriodicReportWindow {
         granularity,
         year,
         quarterValue,
+        monthValue,
         label,
         nominalStart,
         nominalEnd,
@@ -130,19 +172,25 @@ public final class PeriodicReportWindow {
 
   private static Granularity parseGranularity(String raw) {
     if (raw == null || raw.isBlank()) {
-      throw new BusinessRuleException("Granularité invalide : quarter ou year.");
+      throw new BusinessRuleException("Granularité invalide : quarter, year ou month.");
     }
     return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "quarter" -> Granularity.QUARTER;
       case "year" -> Granularity.YEAR;
-      default -> throw new BusinessRuleException("Granularité invalide : quarter ou year.");
+      case "month" -> Granularity.MONTH;
+      default -> throw new BusinessRuleException("Granularité invalide : quarter, year ou month.");
     };
   }
 
-  private static LocalDate[] previousNominal(Granularity granularity, int year, Integer quarter) {
+  private static LocalDate[] previousNominal(
+      Granularity granularity, int year, Integer quarter, Integer month) {
     if (granularity == Granularity.YEAR) {
       int previousYear = year - 1;
       return new LocalDate[] {LocalDate.of(previousYear, 1, 1), LocalDate.of(previousYear, 12, 31)};
+    }
+    if (granularity == Granularity.MONTH) {
+      LocalDate start = LocalDate.of(year, month, 1).minusYears(1);
+      return new LocalDate[] {start, start.plusMonths(1).minusDays(1)};
     }
     int previousQuarter = quarter == 1 ? 4 : quarter - 1;
     int previousYear = quarter == 1 ? year - 1 : year;
