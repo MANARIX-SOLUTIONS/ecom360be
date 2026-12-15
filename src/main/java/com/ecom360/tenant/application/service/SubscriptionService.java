@@ -197,6 +197,18 @@ public class SubscriptionService {
             });
   }
 
+  public void requireFeatureAdvancedReports(UUID businessId) {
+    getPlanForBusiness(businessId)
+        .ifPresent(
+            plan -> {
+              if (!Boolean.TRUE.equals(plan.getFeatureAdvancedReports())) {
+                throw new AccessDeniedException(
+                    "Rapports trimestriels et annuels non inclus dans votre plan."
+                        + " Passez au plan Business.");
+              }
+            });
+  }
+
   public void requireFeatureApi(UUID businessId) {
     getPlanForBusiness(businessId)
         .ifPresent(

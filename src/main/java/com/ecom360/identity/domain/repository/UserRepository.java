@@ -21,7 +21,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
   Page<User> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
-  @Query(value = """
+  @Query(
+      value =
+          """
       SELECT DISTINCT u.* FROM users u
       LEFT JOIN business_user bu ON bu.user_id = u.id
       LEFT JOIN business_role br ON br.id = bu.role_id
@@ -32,7 +34,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
       AND (:active IS NULL OR u.is_active = :active)
       AND (:role IS NULL OR :role = '' OR :role = 'all' OR LOWER(br.code) = LOWER(:role))
       ORDER BY u.created_at DESC
-      """, countQuery = """
+      """,
+      countQuery =
+          """
       SELECT COUNT(DISTINCT u.id) FROM users u
       LEFT JOIN business_user bu ON bu.user_id = u.id
       LEFT JOIN business_role br ON br.id = bu.role_id
@@ -42,7 +46,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
           OR LOWER(b.name) LIKE LOWER(CONCAT('%', :q, '%')))
       AND (:active IS NULL OR u.is_active = :active)
       AND (:role IS NULL OR :role = '' OR :role = 'all' OR LOWER(br.code) = LOWER(:role))
-      """, nativeQuery = true)
+      """,
+      nativeQuery = true)
   Page<User> searchByNameEmailOrBusiness(
       @Param("q") String q,
       @Param("active") Boolean active,
