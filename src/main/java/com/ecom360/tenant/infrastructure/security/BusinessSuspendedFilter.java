@@ -19,8 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Rejects authenticated merchant requests when the caller's business is
- * suspended. Platform admin
+ * Rejects authenticated merchant requests when the caller's business is suspended. Platform admin
  * routes stay open so the backoffice can reactivate the business.
  */
 @Component
@@ -60,7 +59,8 @@ public class BusinessSuspendedFilter extends OncePerRequestFilter {
       return;
     }
 
-    boolean suspended = businessRepository.findById(p.businessId()).map(Business::isSuspended).orElse(true);
+    boolean suspended =
+        businessRepository.findById(p.businessId()).map(Business::isSuspended).orElse(true);
     if (!suspended) {
       filterChain.doFilter(request, response);
       return;
