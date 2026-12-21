@@ -102,6 +102,10 @@ All data is scoped by `business_id`. Users belong to one or more businesses via 
 - `gestionnaire` - Manager
 - `caissier` - Cashier
 
+## Guides
+
+- [Periodic activity reports](docs/periodic-activity-reports.md) — monthly, quarterly, and annual summaries, comparison windows, plan gates, and store scope
+
 ## License
 
 Proprietary - 360 PME Commerce
