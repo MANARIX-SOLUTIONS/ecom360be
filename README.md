@@ -102,6 +102,10 @@ All data is scoped by `business_id`. Users belong to one or more businesses via 
 - `gestionnaire` - Manager
 - `caissier` - Cashier
 
+## Guides
+
+- [JWT login and refresh](docs/jwt-login-and-refresh.md) — access and refresh tokens, claim snapshot, local seed accounts, and unused session table
+
 ## License
 
 Proprietary - 360 PME Commerce
